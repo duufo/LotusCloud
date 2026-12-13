@@ -26,7 +26,7 @@ jobs:
 
       - name: Build web and sync Android
         run: |
-          npm run build
+          npx vite build
           if [ ! -d "android" ]; then
             npx cap add android
           fi
