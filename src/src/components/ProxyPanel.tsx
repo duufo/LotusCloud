@@ -1,0 +1,37 @@
+import {useState} from 'react';
+import {GlobeIcon,CheckIcon} from './icons';
+import type {MusicRoute} from '../types';
+
+export function ProxyPanel({route,onApply}:{route?:MusicRoute;onApply:(value:MusicRoute)=>void}){
+ const [draft,set]=useState<MusicRoute>(route??{mode:'system',host:'',port:8080});
+ const [message,report]=useState('');
+ const [busy,wait]=useState(false);
+ const [tests,show]=useState<{host:string;ms:number;status:number}[]>([]);
+ const manual=draft.mode==='http'||draft.mode==='socks5';
+ const change=(patch:Partial<MusicRoute>)=>{set({...draft,...patch});show([]);report('')};
+ async function run(test:boolean){
+  wait(true);report('');
+  try{
+   if(test&&window.api.testRoute){
+     show(await window.api.testRoute(draft));report('Проверено соединение с сервисами. Код HTTP показывает ответ сервера.');
+   }else if(!test&&window.api.applyRoute){
+     await window.api.applyRoute(draft);onApply(draft);report('Настройки подключения применены');
+   }else report('Настройки подключения доступны в версии для Windows');
+  }catch{report('Проверьте адрес сервера и порт от 1 до 65535.')}
+  finally{wait(false)}
+ }
+ return <fieldset disabled={busy} className="route-panel">
+  <p>Подключение для поиска и музыки</p>
+  {([['system','Как в системе','Использовать системные настройки'],['direct','Без прокси','Прямое соединение'],['http','HTTP','Прокси с поддержкой HTTPS CONNECT'],['socks5','SOCKS5','Сервер без авторизации']] as const).map(([mode,name,hint])=>
+   <button type="button" key={mode} onClick={()=>change({mode})} aria-pressed={draft.mode===mode}><GlobeIcon size={20}/><span>{name}<small>{hint}</small></span>{draft.mode===mode&&<CheckIcon size={18}/>}</button>)}
+  {manual&&<div className="route-fields"><label>Адрес<input placeholder="proxy.example.org" autoComplete="off" value={draft.host} onChange={e=>change({host:e.target.value.trim()})}/></label>
+  <label>Порт<input type="number" min={1} max={65535} value={draft.port||''} onChange={e=>change({port:Number(e.target.value)})}/></label></div>}
+  {manual&&<p>Укажите свой сервер без логина и пароля. Смена подключения может прервать текущий поток.</p>}
+  <div className="flex gap-2 mt-4">
+    <button className="rounded-full bg-white/10 px-4 py-3 text-xs font-bold" onClick={()=>void run(true)}>Проверить</button>
+    <button className="rounded-full bg-lime px-5 py-3 text-xs font-bold text-ink" onClick={()=>void run(false)}>Применить</button>
+  </div>
+  <p role="status">{busy?'Подключение…':message}</p>
+  {tests.map(r=><div key={r.host} className="flex justify-between py-2 text-xs"><b>{r.host}</b><span>{r.status?'HTTP '+r.status+' · '+r.ms+' мс':'Нет ответа'}</span></div>)}
+ </fieldset>
+}

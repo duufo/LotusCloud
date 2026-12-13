@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Apple Music</title>
+  <linearGradient id="note" x1="0" x2="0.22" y2="1">
+    <stop stop-color="#ff7584"/><stop offset=".52" stop-color="#fa364f"/><stop offset="1" stop-color="#ed114d"/>
+  </linearGradient>
+  <path fill="url(#note)" d="M27 2.9c0-1.08-.65-1.55-1.71-1.32L10 4.77c-1.1.23-1.65.78-1.65 1.99v14.01c0 .88-.26 1.21-1.11 1.39l-2.37.5c-2.4.52-3.68 2.07-3.68 4.07 0 2.35 1.94 3.93 4.42 3.62 3.53-.44 5.54-2.18 5.54-5.73V12.4c0-.57.19-.82.77-.94l11.5-2.4c.55-.12.8.08.8.66v7.81c0 .88-.3 1.2-1.14 1.38l-2.37.51c-2.41.51-3.68 2.04-3.68 4.06 0 2.35 1.94 3.93 4.42 3.62 3.54-.45 5.55-2.18 5.55-5.73Z" transform="translate(1.9)"/>
+</svg>
