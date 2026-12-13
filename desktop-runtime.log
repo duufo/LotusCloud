@@ -1,0 +1,5 @@
+
+> lotuscloud@2.0.0 test:desktop
+> electron scripts/test-desktop.cjs
+
+

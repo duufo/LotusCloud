@@ -1,0 +1,51 @@
+
+> lotuscloud@2.0.0 test
+> npm run typecheck && npm run compile && node scripts/test-ui.cjs && node scripts/test-player.cjs && node scripts/test-local.mjs && node scripts/test-wave.mjs && node scripts/test-migration.mjs && node scripts/test-music.mjs
+
+
+> lotuscloud@2.0.0 typecheck
+> tsc -p tsconfig.renderer.json --noEmit && tsc -p tsconfig.electron.json --noEmit
+
+
+> lotuscloud@2.0.0 compile
+> npm run compile:electron && vite build
+
+
+> lotuscloud@2.0.0 compile:electron
+> tsc -p tsconfig.electron.json && node scripts/copy-assets.mjs
+
+preload.cjs → dist-electron/preload.cjs
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 80 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                       0.76 kB │ gzip:   0.42 kB
+dist/assets/lotus-ELgtDauT.png                       51.68 kB
+dist/assets/GoogleSansFlex-Variable-D1qvbs_i.ttf  3,910.78 kB
+dist/assets/index-BNXihlkJ.css                       88.29 kB │ gzip:  19.28 kB
+dist/assets/index-KXAAz9EQ.js                       496.18 kB │ gzip: 149.84 kB
+✓ built in 4.55s
+SSR OK: search, library and filters, four layouts, customization, statistics, developer badge
+SSR OK: version, home, full player and queue, 7/14/30-day stats
+Player OK: pause, seek, skip, listened time, reward, repeat
+Yandex fixture OK: 500 in order, 7 batches, incomplete rejected
+Wave fixture OK: learning, cooldown, mood and artist spacing
+Wave OK: score deltas, time, clusters, hidden recordings, 7/2/1 across buffers, artist gap, remix, recency, focus and pivot
+Migration, backup, profile, library, settings, elapsed seconds and New Year streak OK
+[2026-12-13T11:42:56.429Z] [INFO] [CACHE] папка кэша: C:\Users\mccox\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{66cdf2c5-a4aa-4535-8fba-401b328acfa4}\Temp\lotus-streams-BAWv7j
+[2026-12-13T11:42:56.478Z] [INFO] [SPOTIFY] токен получен (SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T11:42:56.480Z] [INFO] [SPOTIFY] поиск: "Audio" (токен: SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T11:42:56.484Z] [INFO] [SPOTIFY] сырой ответ: 1 треков [null]
+[2026-12-13T11:42:56.486Z] [INFO] [SEARCH] запрос: "Artist", источник: ITUNES
+[2026-12-13T11:42:56.488Z] [INFO] [SEARCH] itunes: 1 реальных треков
+[2026-12-13T11:42:56.489Z] [INFO] [SEARCH] итого: 1 треков, ошибок: 0
+[2026-12-13T11:42:56.490Z] [INFO] [SEARCH] запрос: "throttle", источник: SPOTIFY
+[2026-12-13T11:42:56.491Z] [INFO] [SPOTIFY] поиск: "throttle" (токен: SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T11:42:56.495Z] [ERROR] [SEARCH] spotify: Spotify ограничил частоту запросов. Повторите через 90 с.
+[2026-12-13T11:42:56.497Z] [INFO] [SEARCH] итого: 1 треков, ошибок: 1
+[2026-12-13T11:42:56.499Z] [INFO] [SPOTIFY] поиск: "other" (токен: SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T11:42:56.509Z] [INFO] [HLS] склейка 1 частей в кэш {"key":"one"}
+[2026-12-13T11:42:56.511Z] [DEBUG] [HLS] скачано 1/1 частей
+[2026-12-13T11:42:56.513Z] [INFO] [HLS] готово: 4 КБ
+Music OK: routes, 429 cooldown, coalescing, iTunes fallback, Range, nested HLS, cache isolation

@@ -1,0 +1,56 @@
+
+> lotuscloud@2.0.0 test
+> npm run typecheck && npm run compile && node scripts/test-ui.cjs && node scripts/test-player.cjs && node scripts/test-local.mjs && node scripts/test-wave.mjs && node scripts/test-migration.mjs && node scripts/test-music.mjs
+
+
+> lotuscloud@2.0.0 typecheck
+> tsc -p tsconfig.renderer.json --noEmit && tsc -p tsconfig.electron.json --noEmit
+
+
+> lotuscloud@2.0.0 compile
+> npm run compile:electron && vite build
+
+
+> lotuscloud@2.0.0 compile:electron
+> tsc -p tsconfig.electron.json && node scripts/copy-assets.mjs
+
+preload.cjs → dist-electron/preload.cjs
+vite v7.3.8 building client environment for production...
+transforming...
+✓ 82 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                       0.76 kB │ gzip:   0.41 kB
+dist/assets/lotus-ELgtDauT.png                       51.68 kB
+dist/assets/GoogleSansFlex-Variable-D1qvbs_i.ttf  3,910.78 kB
+dist/assets/index-0yfhdq-r.css                       92.87 kB │ gzip:  20.19 kB
+dist/assets/index-V3c5YhyD.js                       503.90 kB │ gzip: 152.35 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.70s
+SSR OK: search, library and filters, four layouts, customization, statistics, developer badge
+SSR OK: version, home, full player and queue, 7/14/30-day stats
+Player OK: pause, seek, skip, listened time, reward, repeat
+Yandex fixture OK: 500 in order, 7 batches, incomplete rejected
+Wave fixture OK: learning, cooldown, mood and artist spacing
+Wave OK: score deltas, time, clusters, hidden recordings, 7/2/1 across buffers, artist gap, remix, recency, focus and pivot
+Migration, backup, profile, library, settings, elapsed seconds and New Year streak OK
+[2026-12-13T12:12:00.174Z] [INFO] [CACHE] папка кэша: C:\Users\mccox\AppData\Local\Packages\openai.codex_2p2nqsd0c76g0\AC\#!sandbox.{a32107d0-b572-4415-9f8d-bea14ebccff4}\Temp\lotus-streams-3WSH03
+[2026-12-13T12:12:00.228Z] [INFO] [SPOTIFY] токен получен (SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T12:12:00.230Z] [INFO] [SPOTIFY] поиск: "Audio" (токен: SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T12:12:00.234Z] [INFO] [SPOTIFY] сырой ответ: 1 треков [null]
+[2026-12-13T12:12:00.236Z] [INFO] [SEARCH] запрос: "Artist", источник: ITUNES
+[2026-12-13T12:12:00.238Z] [INFO] [SEARCH] itunes: 1 реальных треков
+[2026-12-13T12:12:00.239Z] [INFO] [SEARCH] итого: 1 треков, ошибок: 0
+[2026-12-13T12:12:00.241Z] [INFO] [SEARCH] запрос: "throttle", источник: SPOTIFY
+[2026-12-13T12:12:00.241Z] [INFO] [SPOTIFY] поиск: "throttle" (токен: SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T12:12:00.244Z] [ERROR] [SEARCH] spotify: Spotify ограничил частоту запросов. Повторите через 90 с.
+[2026-12-13T12:12:00.246Z] [INFO] [SEARCH] итого: 1 треков, ошибок: 1
+[2026-12-13T12:12:00.248Z] [INFO] [SPOTIFY] поиск: "other" (токен: SPOTIFY_ACCESS_TOKEN)
+[2026-12-13T12:12:00.255Z] [INFO] [HLS] склейка 1 частей в кэш {"key":"one"}
+[2026-12-13T12:12:00.258Z] [DEBUG] [HLS] скачано 1/1 частей
+[2026-12-13T12:12:00.260Z] [INFO] [HLS] готово: 4 КБ
+Music OK: routes, 429 cooldown, coalescing, iTunes fallback, Range, nested HLS, cache isolation
