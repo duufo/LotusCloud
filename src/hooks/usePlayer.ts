@@ -336,6 +336,9 @@ export function usePlayer(
     const audio=audioRef.current;
     if(audio){if(!window.lotusNative)audio.defaultPlaybackRate=speed(options.tempo);audio.playbackRate=speed(options.tempo)}
   },[options.tempo]);
+  useEffect(()=>{
+    if(window.lotusNative)Object.assign(audioRef.current??{},{equalizer:levels(options)});
+  },[options.eqBands,options.eqBass,options.eqVocal,options.eqTreble]);
   const eqActive=levels(options).some(Boolean);
   const needsGraph = !window.lotusNative && analysable && (options.normalizeVolume || eqActive || options.analyse);
 

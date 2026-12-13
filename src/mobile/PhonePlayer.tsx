@@ -1,6 +1,6 @@
 import {WaveProgress} from '../components/WaveProgress';
 import {Snowfall} from '../components/Snowfall';
-import {useEffect,useRef,useState} from 'react';
+import {useLayoutEffect,useEffect,useRef,useState} from 'react';
 import {parseLrc,findActiveLine} from '../components/LyricsModal';
 import {TrackCover} from '../components/TrackCover';
 import {PlatformIcon} from '../components/PlatformIcon';
@@ -12,8 +12,30 @@ import {formatTime} from '../utils';
 
 type Props={player:PlayerApi;settings:Settings;liked:boolean;action:(id:PlayerAction,t:Track)=>void};
 export function PhonePlayer({player:p,liked,settings:s,action}:Props){
- const [mode,set]=useState<'mini'|'art'|'lyrics'|'queue'>('mini'),[menu,show]=useState(false);
+ const [mode,setMode]=useState<'mini'|'art'|'lyrics'|'queue'>('mini'),[menu,show]=useState(false);
  const [lyrics,update]=useState<{id:string;lines:ReturnType<typeof parseLrc>;plain:string}>();
+ const core=useRef<HTMLButtonElement>(null);
+ const previous=useRef<DOMRect|null>(null);
+ const compact=mode==='mini';
+ function set(next:typeof mode){
+   if(compact!==(next==='mini'))previous.current=core.current?.getBoundingClientRect()??null;
+   setMode(next);
+ }
+ useLayoutEffect(()=>{
+   const el=core.current;
+   if(!el)return;
+   const start=previous.current;
+   previous.current=null;
+   const end=el.getBoundingClientRect();
+   const parent=el.parentElement!;
+   const motion=start&&s.animations!=='none'&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+     ? el.animate([{transform:'translate('+(start.left-end.left)+'px,'+(start.top-end.top)+'px)'},{transform:'none'}],{duration:480,easing:'cubic-bezier(.2,.8,.2,1)'}) : null;
+   if(motion){
+     parent.classList.add('core-moving');
+     motion.onfinish=()=>parent.classList.remove('core-moving');
+   }
+   return ()=>{parent.classList.remove('core-moving');motion?.cancel()};
+ },[compact]);
  const gesture=useRef<{x:number;y:number}|null>(null);
  const swipe={
    onTouchStart:(e:React.TouchEvent)=>{
@@ -50,12 +72,12 @@ export function PhonePlayer({player:p,liked,settings:s,action}:Props){
  const small=<TrackCover src={cover} className="h-10 w-10 shrink-0 rounded-xl"/>;
  return <>
  {mode==='mini'?<div {...swipe} className="ph-mini" data-running={p.isPlaying} data-round={s.miniRound} data-fill={s.miniFill} style={{height:Math.min(86,s.miniHeight??68),borderRadius:s.miniRadius}} data-layout={s.miniLayout}>
- <button aria-label="Развернуть плеер" onClick={()=>set('art')}>{small}{label}</button>{s.miniFill==='blur'&&cover&&<img className="mini-mist" src={cover} alt=""/>}{s.miniProgress&&<em style={{width:p.progress*100+'%'}}/>}<time>{formatTime(p.currentTime)}</time>{s.miniButtons?.dislike&&dislike}{s.miniButtons?.like!==false&&heart}{play}{s.miniButtons?.next!==false&&<button aria-label="Следующий трек" onClick={()=>void p.next()}><NextIcon size={20}/></button>}{s.miniButtons?.queue&&<button aria-label="Сейчас играет" onClick={()=>set("queue")}><QueueIcon size={19}/></button>}{more}<i style={{width:p.progress*100+'%'}}/></div>:
- <section {...swipe} className="ph-full" data-mode={mode} data-running={p.isPlaying} data-style={s.phoneStyle} data-background={s.phoneBackground||'tint'} data-title={s.phoneTitle} data-play={s.phonePlay}>
+ <button ref={core} aria-label="Развернуть плеер" onClick={()=>set('art')}>{small}{label}</button>{s.miniFill==='blur'&&cover&&<img className="mini-mist" src={cover} alt=""/>}{s.miniProgress&&<em style={{width:p.progress*100+'%'}}/>}<time>{formatTime(p.currentTime)}</time>{s.miniButtons?.dislike&&dislike}{s.miniButtons?.like!==false&&heart}{play}{s.miniButtons?.next!==false&&<button aria-label="Следующий трек" onClick={()=>void p.next()}><NextIcon size={20}/></button>}{s.miniButtons?.queue&&<button aria-label="Сейчас играет" onClick={()=>set("queue")}><QueueIcon size={19}/></button>}{more}<i style={{width:p.progress*100+'%'}}/></div>:
+ <section {...swipe} className="ph-full" data-mode={mode} data-running={p.isPlaying} data-style={s.phoneStyle??(s.deck==='record'?'vinyl':s.deck==='big'?'large':'standard')} data-background={s.phoneBackground||'tint'} data-title={s.phoneTitle??s.titleAlign} data-play={s.phonePlay}>
  {s.particleEffect!=='off'&&s.animations!=='none'&&<Snowfall effect={s.particleEffect} density={s.particleDensity} speed={s.particleSpeed}/>}
  <img src={s.phoneImage||cover||undefined} alt="" className="ph-blur"/>
  <header><button aria-label="Свернуть" onClick={()=>set('mini')}><ChevronDownIcon size={24}/></button>
- <button onClick={()=>set(mode==='art'?'lyrics':'art')}>{s.showSmallCover!==false&&small}{label}</button>{more}</header>
+ <button ref={core} onClick={()=>set(mode==='art'?'lyrics':'art')}>{s.showSmallCover!==false&&small}{label}</button>{more}</header>
  {mode==='queue'?<div className="ph-queue" data-size={s.phoneQueue}>{p.queue.map((track,i)=>
  <button className="ph-item" aria-current={p.index===i?'true':undefined} key={i} onClick={()=>void p.playAt(i)}><TrackCover src={track.artwork} className="h-10 w-10 rounded-xl"/><span><b>{track.title}</b><small>{track.artist}</small></span>{formatTime(track.duration)}</button>)}</div>:
  mode==='lyrics'&&(!current||current.lines.length||current.plain)?<div className="ph-lyrics">

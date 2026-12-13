@@ -29,6 +29,12 @@ public class LotusAudio extends Plugin {
         String command=call.getString("command","");
         Intent i=new Intent(getContext(),Playback.class).setAction(command);
         for(String key:new String[]{"id","url","title","artist"})i.putExtra(key,call.getString(key,""));
+        org.json.JSONArray bands=call.getData().optJSONArray("bands");
+        if(bands!=null && bands.length()==10){
+            float[] gains=new float[10];
+            for(int j=0;j<10;j++) gains[j]=(float)Math.max(-12,Math.min(12,bands.optDouble(j,0)));
+            i.putExtra("bands",gains);
+        }
         i.putExtra("tempo",call.getData().optDouble("tempo",1d));
         i.putExtra("value",call.getData().optDouble("value",1d));
         i.putExtra("hls",call.getData().optBoolean("hls",false));

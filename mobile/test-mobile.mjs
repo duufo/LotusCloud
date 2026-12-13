@@ -17,9 +17,12 @@ const {defaultData:data}=bundle('generated/defaults.ts');
 assert.equal(data.profile.role,'user');
 const page=(name,props,state=[])=>renderToStaticMarkup(React.createElement(bundle('../src/mobile/'+name+'.tsx',state)[name],props));
 assert.equal(page('PhoneNav',{view:'home'}).match(/<button/g).length,4);
+globalThis.window={lotusNative:{}};
 const profile={data,settings:data.settings,storageInfo:{cache:{bytes:0}}};
-for(const [id,title] of [['','Изменить'],['view','Нейтральная'],['mini','Свечение'],['custom','Пресеты'],['audio','Громкость'],['player','Пластинка'],['proxy','SOCKS5'],['general','SoundCloud'],['taste','Оттенки вкуса'],['gestures','Жесты плеера']]){
+for(const [id,title] of [['','Изменить'],['view','Скругление углов'],['mini','Свечение'],['custom','Пресеты'],['audio','Громкость'],['player','Пластинка'],['proxy','SOCKS5'],['general','Медиатека'],['tone','Темп трека'],['taste','Оттенки вкуса'],['gestures','Жесты плеера']]){
  const html=page('PhoneProfile',profile,[id]);
+ if(id==='general')assert(!html.includes('client_id'));
+ if(id==='view')assert(!html.includes('Дополнительные настройки'));
  assert(!html.includes('Разработчик'));assert(html.includes(title),id+' missing '+title);
 }
 const sheet=page('PhoneSearch',{query:'',source:'yandex'},[true]);

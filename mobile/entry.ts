@@ -16,6 +16,11 @@ let metadata:Track|undefined,hls=false,normalize=false;
 class NativeAudio extends EventTarget{
  preload='';paused=true;duration=NaN;seeking=false;crossOrigin=null;error=null;
  rate=1;
+ bands:number[]=[];
+ set equalizer(values:number[]){
+  this.bands=values;
+  if(!this.fresh)void service.control({command:'eq',bands:values});
+ }
  get playbackRate(){return this.rate}
  set playbackRate(v:number){this.rate=v;if(!this.fresh)void service.control({command:'tempo',value:v})}
  epoch=0;position=0;source='';gain=1;fresh=true;
@@ -30,7 +35,7 @@ class NativeAudio extends EventTarget{
  async play(){
   if(!this.source||!metadata)return;
   const epoch=this.epoch;
-  await service.control({command:this.fresh?'load':'play',url:this.source,id:metadata.id,title:metadata.title,artist:metadata.artist,keep:playbackOptions.keep,hls,normalize,tempo:this.rate,value:this.gain});
+  await service.control({command:this.fresh?'load':'play',url:this.source,id:metadata.id,title:metadata.title,artist:metadata.artist,keep:playbackOptions.keep,hls,normalize,bands:this.bands,tempo:this.rate,value:this.gain});
   if(this.epoch===epoch)this.fresh=false;
  }
  pause(){if(!this.fresh)void service.control({command:'pause'})}

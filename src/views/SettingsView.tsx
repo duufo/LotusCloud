@@ -1045,6 +1045,7 @@ export function SettingsView({
               ]}
             />
 
+            {window.lotusNative ? <Toggle checked={settings.phoneKeepPlaying!==false} onChange={phoneKeepPlaying=>onChange({phoneKeepPlaying})} label="Музыка после закрытия" hint="Продолжать воспроизведение при закрытии приложения"/> : <>
             <SectionTitle>Запуск и поведение окна</SectionTitle>
             <div className="space-y-2">
               <Toggle
@@ -1060,6 +1061,7 @@ export function SettingsView({
                 hint="Крестик прячет окно в системный трей, музыка играет дальше. Выход — через меню трея"
               />
             </div>
+            </>}
             <div className="mt-4">
               <p className="mb-2 text-[13px] font-bold text-white">Экономия ресурсов</p>
               <Hint>Когда отключать тяжёлые анимации и снег.</Hint>

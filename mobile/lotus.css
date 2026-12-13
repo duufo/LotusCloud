@@ -64,3 +64,27 @@
 }
 @media(max-height:540px){.lotus-window[data-phone] .home-v2 .hero-v2>div:first-child{height:135px}.lotus-window[data-phone] .ph-full .lotus-art-button{width:42%;flex:none}}
 @media(prefers-reduced-motion:reduce){.lotus-window[data-phone] *{animation:none!important;transition:none!important}}
+
+.lotus-window[data-phone] .home-v2 .ph-logo{display:none}
+.lotus-window[data-phone] .ph-nav,.lotus-window[data-phone] .ph-nav i{border-radius:999px}
+[data-phone] .ph-detail>header.ph-line>b{background:none;padding:0;text-align:left;justify-content:flex-start;font-size:1.55rem;letter-spacing:-.04em}
+[data-phone] .ph-detail .phone-options{display:flex;flex-wrap:wrap;gap:5px;padding:5px;border:none;border-radius:20px}
+[data-phone] .phone-options button.ph-item{flex:1 1 90px;min-height:44px;padding:6px;border:0;border-radius:18px;font-size:.85rem;justify-content:center}
+[data-phone] .phone-options button[aria-pressed=true]{background:var(--lime);color:var(--base)}
+[data-phone] .ph-detail .settings-work [role=group]{display:flex;flex-wrap:wrap}
+[data-phone] .ph-detail .settings-work [role=group]>button{flex:1 1 84px;min-height:42px}
+[data-phone] .ph-detail .tone-bands{overflow-x:auto;grid-template-columns:repeat(10,minmax(29px,1fr))}
+[data-phone] .tone-panel header{position:static;background:none}
+[data-phone] .ph-full[data-title=right] .ph-art>span{text-align:right}
+ .lotus-window[data-phone] .ph-full,.lotus-window[data-phone] .ph-mini.core-moving{animation:none}
+[data-phone] .ph-mini.core-moving{overflow:visible}
+[data-phone] .ph-mini.core-moving :is(.mini-mist,em,i){visibility:hidden}
+[data-phone] .core-moving button:first-child{position:relative;z-index:2}
+
+[data-phone] .ph-full[data-title=left] .ph-art>span{text-align:left}
+[data-phone] .ph-full header.core-moving{z-index:5;position:relative}
+[data-phone] .ph-mini.core-moving>button:first-child{background:var(--tile);border-radius:999px}
+[data-phone] .ph-detail .settings-work .tone-panel header{position:static;background:transparent}
+[data-phone] .ph-profile .ph-group{box-shadow:none;border:0;border-radius:var(--radius,18px)}
+[data-phone] .ph-profile .ph-item{min-height:50px;border:0}
+[data-phone] .ph-profile h3{letter-spacing:-.02em;font-weight:750}

@@ -22,18 +22,29 @@ public final class Playback extends Service {
     private String id="",title="",artist="";
     private boolean normalize;
     private AudioEffect dynamics;
+    private float[] gains=new float[10];
+    private void updateBands(){
+        if(Build.VERSION.SDK_INT<28 || dynamics==null)return;
+        float[] cuts={45,90,177,354,707,1414,2828,5657,11314,20000};
+        try {
+            for(int j=0;j<10;j++) ((DynamicsProcessing)dynamics).setPreEqBandAllChannelsTo(j,
+                new DynamicsProcessing.EqBand(true,cuts[j],gains[j]));
+        } catch(RuntimeException unsupported){releaseEffect();}
+    }
     private void releaseEffect(){
         if(dynamics!=null){dynamics.release();dynamics=null;}
     }
     private void attachEffect(int audioSession){
         releaseEffect();
-        if(!normalize || Build.VERSION.SDK_INT<28 || audioSession<=0)return;
+        if(Build.VERSION.SDK_INT<28 || audioSession<=0)return;
         try{
             DynamicsProcessing.Config cfg=new DynamicsProcessing.Config.Builder(
-                DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,2,false,0,true,1,false,0,true).build();
+                DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,2,true,10,normalize,normalize?1:0,false,0,normalize).build();
             DynamicsProcessing effect=new DynamicsProcessing(0,audioSession,cfg);
             dynamics=effect;
-            effect.setMbcBandAllChannelsTo(0,new DynamicsProcessing.MbcBand(
+            updateBands();
+            if(dynamics==null)return;
+            if(normalize)effect.setMbcBandAllChannelsTo(0,new DynamicsProcessing.MbcBand(
                 true,20000f,12f,180f,2.4f,-17f,5f,-85f,1f,0f,5f));
             effect.setEnabled(true);
         }catch(RuntimeException unsupported){releaseEffect();}
@@ -135,7 +146,9 @@ public final class Playback extends Service {
         if(intent==null)return START_NOT_STICKY;
         String action=intent.getAction();
         double v=intent.getDoubleExtra("value",1);
+        if(intent.hasExtra("bands"))gains=intent.getFloatArrayExtra("bands");
         switch(action){
+            case "eq":updateBands();break;
             case "load":
                 id="";handler.removeCallbacks(demote);player.stop();
                 id=intent.getStringExtra("id");title=intent.getStringExtra("title");artist=intent.getStringExtra("artist");

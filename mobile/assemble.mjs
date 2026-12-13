@@ -32,7 +32,7 @@ if(!win)fs.chmodSync('android/gradlew',0o755);
 const strings=main+'res/values/strings.xml';
 fs.writeFileSync(strings,fs.readFileSync(strings,'utf8').replaceAll('LotusCloud','Lotus').replaceAll('com.lotuscloud.mobile','com.lotuscloud.app'));
 const gradle='android/app/build.gradle';
-let config=fs.readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/,'versionCode 20001').replace(/versionName\s+"[^"]+"/,'versionName "2.0.0"');
+let config=fs.readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/,'versionCode 20002').replace(/versionName\s+"[^"]+"/,'versionName "2.0.0"');
 if(!config.includes('androidx.media3:media3-exoplayer:'))config+=`
 dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
