@@ -1,49 +1,58 @@
-name: Build debug APK
-
+name: LotusCloud Android
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - uses: actions/setup-java@v4
+          node-version: 24
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 21
-
-      - name: Install dependencies
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+      - name: Build mobile WebView
         run: |
-          npm install --legacy-peer-deps
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/preferences@6 --legacy-peer-deps
-
-      - name: Build web and sync Android
+          if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts; fi
+          npm ci
+          sed -i 's/com\.lotuscloud\.mobile/com.lotuscloud.app/g;s@com/lotuscloud/mobile/@com/lotuscloud/app/@g' capacitor.config.json native/*.java assemble.mjs
+          sed -i '/^@import.*fonts.googleapis.com/d' ../src/index.css
+          npm run build
+      - name: Install native player and launcher icons
         run: |
-          npx vite build
-          if [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.json" ]; then
-            npx cap init LotusCloud com.lotuscloud.app --web-dir dist
-          fi
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-
-      - name: Build debug APK
-        run: |
+          node assemble.mjs --prepare-only
           cd android
           chmod +x gradlew
+          for dir in app/src/main/res/mipmap-*dpi; do
+            cp ../../src/assets/lotus.png "$dir/ic_launcher.png"
+            cp ../../src/assets/lotus.png "$dir/ic_launcher_round.png"
+          done
+          for file in app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml; do
+            echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground><inset android:drawable="@drawable/lotus_launcher" android:inset="20%"/></foreground></adaptive-icon>' > "$file"
+          done
+          sed -i 's|@drawable/lotus_launcher|@mipmap/ic_launcher|g' app/src/main/AndroidManifest.xml
+      - name: Assemble and verify APK
+        run: |
+          npx cap sync android
+          cd android
           ./gradlew assembleDebug
-
+          mkdir -p ../../release
+          cp app/build/outputs/apk/debug/app-debug.apk ../../release/LotusCloud.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify ../../release/LotusCloud.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: LotusCloud-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: LotusCloud
+          path: release/LotusCloud.apk
+          if-no-files-found: error
