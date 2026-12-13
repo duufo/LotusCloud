@@ -21,7 +21,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Build fullscreen mobile project
+        if: hashFiles('LotusCloud-Mobile.zip') != ''
+        working-directory: .
+        run: |
+          unzip -q LotusCloud-Mobile.zip -d kit
+          cd kit/mobile
+          npm install --no-audit --no-fund
+          npm run build
+          node assemble.mjs
+          mkdir -p ../../release
+          cp ../release/LotusCloud.apk ../../release/LotusCloud.apk
       - name: Build mobile WebView
+        if: hashFiles('LotusCloud-Mobile.zip') == ''
         run: |
           if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts; fi
           npm ci
@@ -35,6 +47,7 @@ jobs:
           JS
           npm run build
       - name: Install native player and launcher icons
+        if: hashFiles('LotusCloud-Mobile.zip') == ''
         run: |
           node assemble.mjs --prepare-only
           cd android
@@ -48,6 +61,7 @@ jobs:
           done
           sed -i 's|@drawable/lotus_launcher|@mipmap/ic_launcher|g' app/src/main/AndroidManifest.xml
       - name: Assemble and verify APK
+        if: hashFiles('LotusCloud-Mobile.zip') == ''
         run: |
           npx cap sync android
           cd android
