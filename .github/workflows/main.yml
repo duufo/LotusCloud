@@ -52,14 +52,6 @@ jobs:
           node assemble.mjs --prepare-only
           cd android
           chmod +x gradlew
-          for dir in app/src/main/res/mipmap-*dpi; do
-            cp ../../src/assets/lotus.png "$dir/ic_launcher.png"
-            cp ../../src/assets/lotus.png "$dir/ic_launcher_round.png"
-          done
-          for file in app/src/main/res/mipmap-anydpi-v26/ic_launcher*.xml; do
-            echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground><inset android:drawable="@drawable/lotus_launcher" android:inset="20%"/></foreground></adaptive-icon>' > "$file"
-          done
-          sed -i 's|@drawable/lotus_launcher|@mipmap/ic_launcher|g' app/src/main/AndroidManifest.xml
       - name: Assemble and verify APK
         if: hashFiles('LotusCloud-Mobile.zip') == ''
         run: |
