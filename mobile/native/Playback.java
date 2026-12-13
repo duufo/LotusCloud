@@ -103,7 +103,7 @@ public final class Playback extends Service {
         super.onCreate();
         if(Build.VERSION.SDK_INT>=26)getSystemService(NotificationManager.class).createNotificationChannel(
             new NotificationChannel(CHANNEL,"Музыка",NotificationManager.IMPORTANCE_LOW));
-        session=new MediaSession(this,"LotusCloud");
+        session=new MediaSession(this,"Lotus");
         session.setCallback(new MediaSession.Callback(){
             public void onPlay(){control("play");}
             public void onPause(){control("pause");}
@@ -146,9 +146,10 @@ public final class Playback extends Service {
                 attachEffect(player.getAudioSessionId());
                 DefaultDataSource.Factory source=new DefaultDataSource.Factory(this,new OkHttpDataSource.Factory(MusicNetwork.active));
                 player.setMediaSource(new DefaultMediaSourceFactory(source).createMediaSource(item.build()));player.setVolume((float)v);
-                player.prepare();player.play();publish();break;
+                player.setPlaybackSpeed((float)Math.max(.5,Math.min(2,intent.getDoubleExtra("tempo",1))));player.prepare();player.play();publish();break;
             case "sync":if(id.isEmpty())stopSelf();else {emit(player.isPlaying()?"playing":"pause");emit("timeupdate");}break;
             case "seek":player.seekTo((long)(1000*v));publish();break;
+            case "tempo":player.setPlaybackSpeed((float)Math.max(.5,Math.min(2,v)));break;
             case "volume":player.setVolume((float)v);break;
             default:control(action);
         }

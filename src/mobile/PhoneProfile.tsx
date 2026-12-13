@@ -16,6 +16,8 @@ const palettes=[['Трек','#b7c9f0'],['Нейтральная','#ffffff'],['AM
 type Page=typeof sections[number][1][number][0]|'appearance'|'profile'|'';
 export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()=>void}){
  const [page,go]=useState<Page>('');
+ const [find,search]=useState('');
+ const matches=(name:string)=>name.toLowerCase().includes(find.trim().toLowerCase());
  const {data:{profile:p},settings:s,onChange:update}=props;
  const toggle=(key:'miniRound'|'miniProgress'|'phoneSwipe'|'phoneKeepPlaying'|'showSmallCover'|'showPlatforms'|'autoplay'|'crossfade'|'gapless'|'normalizeVolume',label:string)=>
   <button className="ph-item" role="switch" aria-checked={s[key]??['phoneSwipe','phoneKeepPlaying','showSmallCover'].includes(key)} onClick={()=>update({[key]:!(s[key]??['phoneSwipe','phoneKeepPlaying','showSmallCover'].includes(key))})}>{label}<i/></button>;
@@ -28,7 +30,8 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
    {p.status&&<p>{p.status}</p>}{p.bio&&<p>{p.bio}</p>}
    <button className="ph-primary" onClick={()=>go('profile')}><EditIcon size={20}/>Изменить</button>
   </article>
-  {sections.map(([title,items])=><section key={title}><h3>{title}</h3><div className="ph-group">{items.map(([id,name,Icon])=>
+  <input className="lotus-find" type="search" placeholder="Поиск настроек" aria-label="Поиск настроек" value={find} onChange={e=>search(e.target.value)}/>
+  {sections.map(([title,items])=>items.some(([,name])=>matches(name))&&<section key={title}><h3>{title}</h3><div className="ph-group">{items.map(([id,name,Icon])=>matches(name)&&
    <button className="ph-item" key={id} onClick={()=>id==='stats'?props.stats():go(id)}><Icon size={21}/>{name}<ChevronLeftIcon className="ml-auto rotate-180" size={18}/></button>)}</div></section>)}
  </div>;
  const heading=page==='profile'?'Профиль':page==='appearance'?'Дополнительно':sections.flatMap(([,items])=>[...items] as Array<readonly [string,string,unknown]>).find(([id])=>id===page)?.[1];
@@ -53,6 +56,10 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
   <div className="ph-group">{toggle('showSmallCover','Маленькая обложка')}
   {([['phoneQueue','Очередь','compact','normal'],['phoneTitle','Заголовок','left','center'],['phonePlay','Кнопка воспроизведения','circle','plain']] as const).map(([k,name,a,b])=><button key={k} className="ph-item" onClick={()=>update({[k]:s[k]===a?b:a})}>{name}<small>{s[k]===a?({phoneQueue:'Компактная',phoneTitle:'Слева',phonePlay:'Круглая'})[k]:'Стандарт'}</small></button>)}</div>
   </>:page==='mini'?<>{choices('miniLayout','Вид мини-плеера',[['classic','Классический'],['island','Остров'],['vinyl','Винил'],['studio','Студия'],['capsule','Капсула']])}
+  <h3>Быстрые действия</h3><div className="ph-group">{([['like','Нравится'],['dislike','Дизлайк'],['next','Следующий трек'],['queue','Сейчас играет']] as const).map(([id,name])=>{
+    const checked=s.miniButtons?.[id]??(id==='like'||id==='next');
+    return <button key={id} role="switch" aria-checked={checked} className="ph-item" onClick={()=>update({miniButtons:{...s.miniButtons,[id]:!checked}})}>{name}<i/></button>
+  })}</div>
   {choices('miniFill','Фон',[['theme','Тема'],['color','Цвет обложки'],['blur','Размытая обложка'],['empty','Прозрачный']])}
   <div className="ph-group">{toggle('miniRound','Круглая обложка')}{toggle('miniProgress','Прогресс фоном')}
   <label className="ph-item">Высота<input type="range" min="60" max="86" value={s.miniHeight??68} onChange={e=>update({miniHeight:+e.target.value})}/></label>
@@ -66,6 +73,7 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
     <button className="ph-item" key={quality} aria-pressed={s.audioQuality===quality} onClick={()=>update({audioQuality:quality})}>
      <DiscIcon/><span>{['Низкое','Среднее','Высокое'][i]}<small className="block">{['Экономия трафика','Баланс','Лучшее доступное'][i]}</small></span>{s.audioQuality===quality&&<CheckIcon className="ml-auto"/>}
     </button>)}</div>
+  <h3>Темп трека</h3><div className="ph-group"><label className="ph-item"><input type="range" min=".5" max="2" step=".05" aria-label="Темп" value={s.tempo??1} onChange={e=>update({tempo:+e.target.value})}/><b>{(s.tempo??1).toFixed(2)}×</b></label><button className="ph-item" onClick={()=>update({tempo:1})}>Вернуть обычную скорость</button></div>
   <h3>Переход между треками</h3><div className="ph-group">{toggle('gapless','Предзагрузка следующего трека')}{toggle('crossfade','Плавное затухание')}</div>
   <h3>Громкость и фон</h3><div className="ph-group">{toggle('normalizeVolume','Нормализация громкости')}{toggle('phoneKeepPlaying','Музыка после закрытия')}</div></>:
   page==='storage'?<div className="ph-group"><button className="ph-item" onClick={props.onRefreshStorage}>Обновить<small>{(props.storageInfo.cache.bytes/1048576).toFixed(1)} МБ</small></button><button className="ph-item" onClick={props.onClearCache}>Очистить кэш</button></div>:

@@ -17,6 +17,7 @@ fs.copyFileSync('native/AndroidManifest.xml',main+'AndroidManifest.xml');
 fs.mkdirSync(main+'res/drawable-nodpi',{recursive:true});
 fs.copyFileSync('../src/assets/lotus.png',main+'res/drawable-nodpi/lotus_launcher.png');
 const res=main+'res/';
+fs.writeFileSync(res+'values/lotus_ink.xml','<resources><color name="lotus_ink">#07060E</color></resources>');
 const adaptive=res+'mipmap-anydpi-v26/';
 fs.mkdirSync(adaptive,{recursive:true});
 for(const name of ['ic_launcher','ic_launcher_round']){
@@ -25,13 +26,13 @@ for(const name of ['ic_launcher','ic_launcher_round']){
   fs.mkdirSync(dir,{recursive:true});
   fs.copyFileSync('../src/assets/lotus.png',dir+name+'.png');
  }
- fs.writeFileSync(adaptive+name+'.xml','<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@android:color/black"/><foreground><inset android:drawable="@drawable/lotus_launcher" android:inset="20%"/></foreground></adaptive-icon>');
+ fs.writeFileSync(adaptive+name+'.xml','<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/lotus_ink"/><foreground><inset android:drawable="@drawable/lotus_launcher" android:inset="16%"/></foreground></adaptive-icon>');
 }
 if(!win)fs.chmodSync('android/gradlew',0o755);
 const strings=main+'res/values/strings.xml';
-fs.writeFileSync(strings,fs.readFileSync(strings,'utf8').replaceAll('com.lotuscloud.mobile','com.lotuscloud.app'));
+fs.writeFileSync(strings,fs.readFileSync(strings,'utf8').replaceAll('LotusCloud','Lotus').replaceAll('com.lotuscloud.mobile','com.lotuscloud.app'));
 const gradle='android/app/build.gradle';
-let config=fs.readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/,'versionCode 20000').replace(/versionName\s+"[^"]+"/,'versionName "2.0.0"');
+let config=fs.readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/,'versionCode 20001').replace(/versionName\s+"[^"]+"/,'versionName "2.0.0"');
 if(!config.includes('androidx.media3:media3-exoplayer:'))config+=`
 dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.5.1'

@@ -72,6 +72,7 @@ export function FullPlayer({
   return <div className="now-view" data-deck={settings.deck} data-playing={player.isPlaying} data-align={settings.titleAlign}>
     <div className="now-top">
       <div className="now-art">
+        <button className="open-song" aria-label={t("common.lyrics")} onClick={()=>onAction("lyrics",track)} />
         <TrackCover src={customCover||track.artwork} artist={track.artist} title={track.title} className="h-full w-full"/>
         <div className="visualizer-overlay pointer-events-none absolute inset-0"/>
         <button aria-label={t('common.playlist')} onClick={()=>onAction('playlist',track)}><PlusIcon size={22}/></button>

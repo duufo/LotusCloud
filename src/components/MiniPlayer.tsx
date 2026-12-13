@@ -1,3 +1,6 @@
+import {createPortal} from 'react-dom';
+import {TonePanel} from './TonePanel';
+import {DislikeIcon} from './icons';
 import {Rail} from '../components/Rail';
 import type { Settings } from '../types';
 import { WaveVisualizer } from './WaveVisualizer';
@@ -25,8 +28,6 @@ import {
   VolumeIcon,
   VolumeMuteIcon,
 } from './icons';
-import { QueueModal } from './QueueModal';
-import { SourceBadge } from './SourceBadge';
 import { WaveProgress } from './WaveProgress';
 
 export function MiniPlayer({
@@ -37,11 +38,9 @@ export function MiniPlayer({
   onToggleLike,
   onOpenFull,
   onLyrics,
-  onAddToPlaylist,
-  onOpenSettings,
   progressStyle = 'wave',
   customCover = '',
-  eq,
+  disliked, onDislike,
   onEq,
 }: {
   shellRef?: React.Ref<HTMLDivElement>;
@@ -51,15 +50,17 @@ export function MiniPlayer({
   onToggleLike: () => void;
   onOpenFull: () => void;
   onLyrics: () => void;
-  onAddToPlaylist: () => void;
-  onOpenSettings: () => void;
   progressStyle?: ProgressStyle;
   customCover?: string;
-  eq: { preset: EqPreset; bass: number; vocal: number; treble: number };
-  onEq: (patch: { eqPreset?: EqPreset; eqBass?: number; eqVocal?: number; eqTreble?: number }) => void;
+  disliked?:boolean;onDislike:()=>void;
+  onEq:(patch:Partial<Settings>)=>void;
 }) {
   const { t } = useT();
-  const [queueOpen, setQueueOpen] = useState(false);
+  const visible=(id:import('../miniButtons').MiniButton)=>settings.miniButtons?.[id]!==false;
+  const width=settings.miniWidth??(settings.miniLayout==='classic'||settings.miniLayout==='studio'?100:94);
+  const controls=(['shuffle','previous','play','next','repeat'] as const).filter(visible).length;
+  const tools=(['lyrics','queue','source','sleep','tone','mute','expand'] as const).filter(visible).length;
+  const minimum=162+Number(visible('like'))*38+Number(visible('dislike'))*32+Math.max(146,controls*42)+tools*38+Number(visible('volume'))*70;
   const [panel, setPanel] = useState<'sleep' | 'eq' | null>(null);
   const track = player.current;
   if (!track) return null;
@@ -71,6 +72,7 @@ export function MiniPlayer({
     <>
       <div ref={shellRef} data-fill={settings.miniFill} data-round={settings.miniRound} className="mini-shell fixed bottom-0 z-40" data-layout={settings.miniLayout??'classic'} data-playing={player.isPlaying}
         style={{
+          width:'min(100%, max('+minimum+'px, '+width+'%))',
           '--mini-h': (settings.miniHeight ?? 96)+'px',
           '--mini-r': (settings.miniRadius ?? (settings.miniLayout==='classic'||!settings.miniLayout?0:36))+'px',
           '--mini-alpha': (settings.miniOpacity??86)/100,
@@ -92,30 +94,31 @@ export function MiniPlayer({
                 <span className="truncate">{track.artist}</span>
               </span>
             </div>
-            <button
-              onClick={onToggleLike}
+            {visible("dislike") && <button
+              onClick={onDislike} aria-pressed={disliked} className="mini-dislike" title={disliked?'Вернуть в рекомендации':'Не нравится'} aria-label="Не нравится"><DislikeIcon size={18}/></button>}
+            {visible("like") && <button onClick={onToggleLike}
               className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition', liked ? 'text-accent' : 'text-dim hover:text-white')}
               aria-label={t('common.like')}
             >
               <HeartIcon size={19} filled={liked} className={liked ? 'heart-pop' : undefined} />
-            </button>
+            </button>}
           </div>
 
           {/* Центральная колонка: управление + волнистый прогресс */}
           <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5">
             <div className="flex items-center gap-4">
-              <button
+              {visible("shuffle") && <button
                 onClick={player.toggleShuffle}
                 className={cn('relative flex h-9 w-9 items-center justify-center rounded-full transition', player.shuffle ? 'text-accent' : 'text-dim hover:text-white')}
                 aria-label={t('common.shuffle')}
               >
                 <ShuffleIcon size={18} />
                 {player.shuffle && <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-lime" />}
-              </button>
-              <button onClick={() => void player.previous()} className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:text-accent" aria-label={t('common.previous')}>
+              </button>}
+              {visible("previous") && <button onClick={() => void player.previous()} className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:text-accent" aria-label={t('common.previous')}>
                 <PrevIcon size={22} />
-              </button>
-              <button
+              </button>}
+              {visible("play") && <button
                 onClick={() => void player.toggle()}
                 className="btn-glow flex h-11 w-11 items-center justify-center rounded-full bg-lime text-ink shadow-glow transition hover:scale-105 active:scale-95"
                 aria-label={player.isPlaying ? t('common.pause') : t('common.play')}
@@ -123,18 +126,18 @@ export function MiniPlayer({
                 {player.loading
                   ? <span className="spin-slow h-5 w-5 rounded-full border-[2.5px] border-ink/20 border-t-ink" />
                   : player.isPlaying ? <PauseIcon size={21} /> : <PlayIcon size={21} />}
-              </button>
-              <button onClick={() => void player.next()} className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:text-accent" aria-label={t('common.next')}>
+              </button>}
+              {visible("next") && <button onClick={() => void player.next()} className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:text-accent" aria-label={t('common.next')}>
                 <NextIcon size={22} />
-              </button>
-              <button
+              </button>}
+              {visible("repeat") && <button
                 onClick={player.cycleRepeat}
                 className={cn('relative flex h-9 w-9 items-center justify-center rounded-full transition', player.repeat !== 'off' ? 'text-accent' : 'text-dim hover:text-white')}
                 aria-label={t('common.repeat')}
               >
                 <RepeatIcon size={18} />
                 {player.repeat === 'one' && <span className="absolute -right-0.5 -top-1 font-pixel text-[8px] text-accent">1</span>}
-              </button>
+              </button>}
             </div>
 
             <div className="flex w-full max-w-[620px] items-center gap-2.5">
@@ -152,23 +155,23 @@ export function MiniPlayer({
 
           {/* Правая колонка: текст, очередь, источник, громкость, полный плеер */}
           <div className="flex w-[30%] min-w-0 max-w-[400px] items-center justify-end gap-1">
-            <button onClick={onLyrics} className="flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={t('common.lyrics')} title={t('common.lyrics')}>
+            {visible("lyrics") && <button onClick={onLyrics} className="flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={t('common.lyrics')} title={t('common.lyrics')}>
               <MicIcon size={18} />
-            </button>
-            <button onClick={() => setQueueOpen(true)} className="flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={t('common.queue')} title={t('common.queue')}>
+            </button>}
+            {visible("queue") && <button onClick={onOpenFull} className="flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={t('player.nowPlaying')} title={t('player.nowPlaying')}>
               <QueueIcon size={18} />
-            </button>
-            <button
+            </button>}
+            {visible("source") && <button
               onClick={() => track.sourceUrl && void window.api.openExternal(track.sourceUrl)}
-              className="hidden h-9 items-center gap-1.5 rounded-full px-2 text-dim transition hover:text-white xl:flex"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white"
               aria-label={t('common.source')}
               title={`${t('common.source')}: ${player.via || track.source}`}
             >
               <SourceIcon size={18} />
-              <SourceBadge source={track.source} compact />
-            </button>
+
+            </button>}
             {/* Таймер сна */}
-            <div className="relative">
+            {visible("sleep") && <div className="relative">
               <button
                 onClick={() => setPanel(panel === 'sleep' ? null : 'sleep')}
                 className={cn('relative flex h-9 w-9 items-center justify-center rounded-full transition hover:text-white', player.sleepMode !== 'off' ? 'text-accent' : 'text-dim')}
@@ -206,68 +209,30 @@ export function MiniPlayer({
                   </div>
                 </>
               )}
-            </div>
+            </div>}
 
             {/* Эквалайзер */}
-            <div className="relative">
+            {visible("tone") && <div className="relative">
               <button
                 onClick={() => setPanel(panel === 'eq' ? null : 'eq')}
-                className={cn('flex h-9 w-9 items-center justify-center rounded-full transition hover:text-white', eq.bass || eq.vocal || eq.treble ? 'text-accent' : 'text-dim')}
-                aria-label="Эквалайзер"
-                title="Эквалайзер"
+                className={cn('flex h-9 w-9 items-center justify-center rounded-full transition hover:text-white', (settings.tempo??1)!==1 || settings.eqBands?.some(Boolean) || settings.eqBass || settings.eqVocal || settings.eqTreble ? 'text-accent' : 'text-dim')}
+                aria-label="Эквалайзер и темп"
+                title="Эквалайзер и темп"
               >
                 <SlidersIcon size={18} />
               </button>
-              {panel === 'eq' && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setPanel(null)} />
-                  <div className="absolute bottom-[calc(100%+10px)] right-0 z-50 w-[280px] rounded-2xl border border-white/10 bg-panel p-4 shadow-card">
-                    <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-dim">Эквалайзер</p>
-                    <div className="mb-3 flex flex-wrap gap-1.5">
-                      {([
-                        { key: 'flat', label: 'Flat', bass: 0, vocal: 0, treble: 0 },
-                        { key: 'bass', label: 'Bass Boost', bass: 8, vocal: 0, treble: 2 },
-                        { key: 'vocal', label: 'Vocal', bass: -2, vocal: 6, treble: 1 },
-                        { key: 'night', label: 'Night', bass: -4, vocal: 2, treble: -3 },
-                      ] as const).map((preset) => (
-                        <button
-                          key={preset.key}
-                          onClick={() => onEq({ eqPreset: preset.key, eqBass: preset.bass, eqVocal: preset.vocal, eqTreble: preset.treble })}
-                          className={cn('rounded-pill px-2.5 py-1 text-[10px] font-bold transition', eq.preset === preset.key ? 'bg-lime text-ink' : 'border border-white/10 text-dim hover:text-white')}
-                        >
-                          {preset.label}
-                        </button>
-                      ))}
-                    </div>
-                    {([
-                      { key: 'eqBass', label: 'Бас', value: eq.bass },
-                      { key: 'eqVocal', label: 'Вокал', value: eq.vocal },
-                      { key: 'eqTreble', label: 'Высокие', value: eq.treble },
-                    ] as const).map((band) => (
-                      <label key={band.key} className="mb-2 block last:mb-0">
-                        <span className="flex items-center justify-between text-[10px] font-bold text-dim">
-                          {band.label}
-                          <span className="font-pixel text-[8px] text-accent">{band.value > 0 ? '+' : ''}{band.value} дБ</span>
-                        </span>
-                        <Rail
-                          min={-12}
-                          max={12}
-                          step={1}
-                          value={band.value}
-                          onChange={(event) => onEq({ eqPreset: 'custom', [band.key]: Number(event.target.value) })}
-                          className="mt-1 w-full"
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
+              {panel==='eq'&&createPortal(<div className="tone-layer" onClick={()=>setPanel(null)} onKeyDown={e=>{if(e.key==='Escape')setPanel(null)}}>
+                <section role="dialog" aria-label="Эквалайзер и темп" onClick={e=>e.stopPropagation()}>
+                  <button autoFocus className="tone-close" aria-label="Закрыть" onClick={()=>setPanel(null)}>×</button>
+                  <TonePanel settings={settings} onChange={onEq}/>
+                </section>
+              </div>,document.body)}
+            </div>}
 
-            <button onClick={player.toggleMute} className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={player.muted ? t('common.unmute') : t('common.mute')}>
+            {visible("mute") && <button onClick={player.toggleMute} className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={player.muted ? t('common.unmute') : t('common.mute')}>
               {player.muted ? <VolumeMuteIcon size={18} /> : <VolumeIcon size={18} />}
-            </button>
-            <Rail
+            </button>}
+            {visible("volume") && <Rail
               min={0}
               max={1}
               step={0.01}
@@ -275,24 +240,15 @@ export function MiniPlayer({
               onChange={(event) => player.setVolume(Number(event.target.value))}
               className="h-1 w-20 shrink-0"
               aria-label={t('common.volume')}
-            />
-            <button onClick={onOpenFull} className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={t('common.expand')} title={t('common.expand')}>
+            />}
+            {visible("expand") && <button onClick={onOpenFull} className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={t('common.expand')} title={t('common.expand')}>
               <ExpandIcon size={18} />
-            </button>
+            </button>}
           </div>
         </div>
       </div>
 
-      {queueOpen && (
-        <QueueModal
-          player={player}
-          liked={liked}
-          onToggleLike={onToggleLike}
-          onAddToPlaylist={() => onAddToPlaylist()}
-          onOpenSettings={() => { setQueueOpen(false); onOpenSettings(); }}
-          onClose={() => setQueueOpen(false)}
-        />
-      )}
+
     </>
   );
 }

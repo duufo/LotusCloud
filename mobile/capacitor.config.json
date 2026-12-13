@@ -1,6 +1,6 @@
 {
   "appId": "com.lotuscloud.app",
-  "appName": "LotusCloud",
+  "appName": "Lotus",
   "webDir": "dist",
   "android": {
     "backgroundColor": "#0E0E10",

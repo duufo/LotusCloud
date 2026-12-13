@@ -1,8 +1,8 @@
 {
   "name": "lotuscloud",
   "version": "2.0.0",
-  "description": "LotusCloud — музыкальный стриминг-плеер для Windows",
-  "author": "LotusCloud",
+  "description": "Lotus — музыкальный стриминг-плеер для Windows",
+  "author": "Lotus",
   "private": true,
   "type": "module",
   "main": "dist-electron/main/index.js",
@@ -18,7 +18,7 @@
     "typecheck": "tsc -p tsconfig.renderer.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
     "test": "npm run typecheck && npm run compile && node scripts/test-ui.cjs && node scripts/test-player.cjs && node scripts/test-local.mjs && node scripts/test-wave.mjs && node scripts/test-migration.mjs && node scripts/test-music.mjs",
     "test:desktop": "electron scripts/test-desktop.cjs",
-    "build:local": "npm run compile && electron-builder --win --x64 --dir --config.electronDist=node_modules/electron/dist --config.win.signAndEditExecutable=false && node scripts/stamp.mjs release-wave/win-unpacked/LotusCloud.exe && powershell.exe -NoProfile -File scripts/build-local.ps1 -Output release-wave",
+    "build:local": "npm run compile && electron-builder --win --x64 --dir --config.electronDist=node_modules/electron/dist --config.win.signAndEditExecutable=false && node scripts/stamp.mjs release-wave/win-unpacked/Lotus.exe && powershell.exe -NoProfile -File scripts/build-local.ps1 -Output release-wave",
     "android:apk": "npm --prefix mobile install && npm --prefix mobile run apk"
   },
   "dependencies": {
@@ -43,7 +43,7 @@
   },
   "build": {
     "appId": "com.lotuscloud.desktop",
-    "productName": "LotusCloud",
+    "productName": "Lotus",
     "directories": {
       "output": "release-wave",
       "buildResources": "build"
@@ -96,11 +96,11 @@
         "en_US"
       ],
       "include": "build/installer.nsh",
-      "artifactName": "LotusCloud Setup ${version}.${ext}"
+      "artifactName": "Lotus Setup ${version}.${ext}"
     },
     "asar": true,
     "portable": {
-      "artifactName": "LotusCloud portable ${version}.${ext}"
+      "artifactName": "Lotus portable ${version}.${ext}"
     }
   }
 }

@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import {PhoneNav} from './mobile/PhoneNav';
 import {PhonePlayer} from './mobile/PhonePlayer';
 import {PhoneSearch} from './mobile/PhoneSearch';
@@ -198,6 +199,10 @@ export default function App() {
   const [waveActive, setWaveActive] = useState(false);
   const [waveTags, setWaveTags] = useState<WaveTags>(defaultWaveTags);
   const [waveStarting, setWaveStarting] = useState(false);
+  function changeStage(change:()=>void) {
+    if (!document.startViewTransition || window.lotusNative || matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('[data-motion="none"]')) return change();
+    document.startViewTransition(()=>flushSync(change));
+  }
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const toastId = useRef(0);
   const [loadError,setLoadError]=useState(false);
@@ -291,11 +296,12 @@ export default function App() {
       normalizeVolume: settings.normalizeVolume,
       gapless: settings.gapless,
       audioDeviceId: settings.audioDeviceId,
+      eqBands:settings.eqBands,tempo:settings.tempo,
       eqBass: settings.eqBass,
       eqVocal: settings.eqVocal,
       eqTreble: settings.eqTreble,
       onListen: recordAudio,
-      analyse: view==='player' || lyricsOpen || settings.miniLayout === 'studio',
+      analyse: view==='home' || view==='player' || lyricsOpen || settings.miniLayout === 'studio',
       wave: waveActive,
       signal: (track:Track,value:2|4|-3,history?:Track[])=>{
         const current=dataRef.current;
@@ -310,7 +316,7 @@ export default function App() {
         skippedAt.current=history.length;
       },
     }),
-    [settings.miniLayout, waveActive, lyricsOpen, settings.autoplay, settings.crossfade, settings.sourcePriority, settings.audioQuality, settings.normalizeVolume, settings.gapless, settings.audioDeviceId, settings.eqBass, settings.eqVocal, settings.eqTreble],
+    [settings.eqBands,settings.tempo,view, settings.miniLayout, waveActive, lyricsOpen, settings.autoplay, settings.crossfade, settings.sourcePriority, settings.audioQuality, settings.normalizeVolume, settings.gapless, settings.audioDeviceId, settings.eqBass, settings.eqVocal, settings.eqTreble],
   );
   const player = usePlayer(handleTrackPlayed, notify, playerOptions);
   const playerRef = useRef(player);
@@ -748,7 +754,12 @@ export default function App() {
   const hideTrack=useCallback((track:Track)=>{
     const key=songKey(track);
     setData(d=>d?{...d,settings:{...d.settings,hiddenWave:{...d.settings.hiddenWave,[key]:{artist:track.artist,title:track.title}}}}:d);
-    notify('Скрыто из рекомендаций. Вернуть можно в разделе «Вкус».','info');
+    const api=playerRef.current;
+    if(api.current?.id===track.id){
+      if(api.queue.length===1){if(api.isPlaying)void api.toggle()}
+      else void api.next();
+    }
+    notify('Трек скрыт из рекомендаций','info');
   },[notify]);
 
   const handleRowAction = useCallback((action: RowAction, track: Track) => {
@@ -772,7 +783,7 @@ export default function App() {
       case 'wave': void startWave(waveTags, track); break;
       case 'like': toggleLike(track); break;
       case 'download': void downloadTrack(track); break;
-      case 'lyrics': setLyricsOpen(true); break;
+      case 'lyrics': changeStage(()=>setLyricsOpen(true)); break;
       case 'source':
         if (track.sourceUrl) void window.api.openExternal(track.sourceUrl);
         else notify(`Источник: ${player.via || 'гибридный поиск'}`, 'info');
@@ -872,7 +883,7 @@ export default function App() {
   const customCover = settings.customCoverEnabled ? settings.customCover : '';
 
   if (!data && loadError) return <div className="flex h-screen flex-col bg-page">
-    <TopBar title="LotusCloud"/>
+    <TopBar title="Lotus"/>
     <section className="m-auto text-center"><h1 className="text-xl font-bold">{t('toast.dataLoad')}</h1>
       <button className="mt-4 rounded-full bg-lime px-5 py-3 text-ink" onClick={()=>location.reload()}>Повторить</button>
     </section>
@@ -881,7 +892,7 @@ export default function App() {
     return (
       <div className="flex h-screen w-screen flex-col items-center justify-center gap-5 bg-page text-white">
         <span className="flex h-20 w-20 animate-pulse items-center justify-center rounded-3xl bg-lime text-ink shadow-glow"><LotusIcon size={46} /></span>
-        <span className="text-lg font-extrabold tracking-tight">LotusCloud</span>
+        <span className="text-lg font-extrabold tracking-tight">Lotus</span>
         <span className="font-pixel text-[10px] text-dim">LOADING…</span>
       </div>
     );
@@ -892,7 +903,7 @@ export default function App() {
     switch (page) {
       case 'home':
         return (
-          <HomeView
+          <HomeView getAnalyser={player.getAnalyser}
             onStatistics={()=>setView('stats')}
             data={data}
             onImport={(url) => void doImport(url)}
@@ -901,7 +912,7 @@ export default function App() {
             waveTags={waveTags}
             waveStarting={waveStarting}
             isPlaying={player.isPlaying}
-            currentWaveTrack={waveActive ? player.current : null}
+            currentWaveTrack={player.current}
             onStartWave={(tags) => void startWave(tags)}
             onStopWave={() => {stopWave(); if(player.isPlaying) void player.toggle();}}
             animationsEnabled={animationsEnabled && view!=='player' && settings.animations!=='none'}
@@ -1075,23 +1086,31 @@ export default function App() {
             player={player}
             liked={data.likedIds.includes(player.current.id)}
             onToggleLike={() => player.current && toggleLike(player.current)}
-            onOpenFull={() => { previousView.current=view; setView('player'); }}
-            onLyrics={() => setLyricsOpen(true)}
-            onAddToPlaylist={() => { if (player.current) setModal({ type: 'add', track: player.current }); }}
-            onOpenSettings={openSettings}
+            onOpenFull={() => changeStage(()=>{ previousView.current=view; setView('player'); })}
+            onLyrics={() => changeStage(()=>setLyricsOpen(true))}
             progressStyle={settings.progressStyle}
             customCover={customCover}
-            eq={{ preset: settings.eqPreset, bass: settings.eqBass, vocal: settings.eqVocal, treble: settings.eqTreble }}
+            disliked={!!settings.hiddenWave?.[songKey(player.current)]}
+            onDislike={()=>{
+              const song=player.current;
+              if(!song)return;
+              const key=songKey(song);
+              if(!settings.hiddenWave?.[key])return hideTrack(song);
+              const hiddenWave={...settings.hiddenWave};
+              delete hiddenWave[key];
+              updateSettings({hiddenWave});
+              notify('Трек снова доступен в рекомендациях','info');
+            }}
             onEq={updateSettings}
           />
         )}
         {lyricsOpen && player.current && (
-          <LyricsModal
+          <LyricsModal settings={settings} key={player.current.id}
             track={player.current}
             currentTime={player.currentTime}
             duration={player.duration || player.current.duration}
             onSeek={player.seek}
-            onClose={() => setLyricsOpen(false)}
+            onClose={() => changeStage(()=>setLyricsOpen(false))}
             player={player}
             liked={data.likedIds.includes(player.current.id)}
             onToggleLike={() => toggleLike(player.current!)}

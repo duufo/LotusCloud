@@ -2,6 +2,7 @@ import {App} from '@capacitor/app';
 import {registerPlugin,type PluginListenerHandle} from '@capacitor/core';
 import '@fontsource-variable/inter';
 import './redesign.css';
+import './lotus.css';
 import '@fontsource/press-start-2p/latin-400.css';
 import {platformBridge,playbackOptions} from './platformBridge';
 import type {Track} from '../src/types';
@@ -14,6 +15,9 @@ const service=registerPlugin<{
 let metadata:Track|undefined,hls=false,normalize=false;
 class NativeAudio extends EventTarget{
  preload='';paused=true;duration=NaN;seeking=false;crossOrigin=null;error=null;
+ rate=1;
+ get playbackRate(){return this.rate}
+ set playbackRate(v:number){this.rate=v;if(!this.fresh)void service.control({command:'tempo',value:v})}
  epoch=0;position=0;source='';gain=1;fresh=true;
  get src(){return this.source}
  set src(value:string){this.epoch++;this.source=value;this.fresh=true;this.position=0;this.paused=true;this.duration=NaN}
@@ -26,7 +30,7 @@ class NativeAudio extends EventTarget{
  async play(){
   if(!this.source||!metadata)return;
   const epoch=this.epoch;
-  await service.control({command:this.fresh?'load':'play',url:this.source,id:metadata.id,title:metadata.title,artist:metadata.artist,keep:playbackOptions.keep,hls,normalize,value:this.gain});
+  await service.control({command:this.fresh?'load':'play',url:this.source,id:metadata.id,title:metadata.title,artist:metadata.artist,keep:playbackOptions.keep,hls,normalize,tempo:this.rate,value:this.gain});
   if(this.epoch===epoch)this.fresh=false;
  }
  pause(){if(!this.fresh)void service.control({command:'pause'})}

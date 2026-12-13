@@ -1,3 +1,13 @@
+import * as MiniIcons from '../components/icons';
+const buttonIcons={
+  like:MiniIcons.HeartIcon,dislike:MiniIcons.DislikeIcon,shuffle:MiniIcons.ShuffleIcon,
+  previous:MiniIcons.PrevIcon,play:MiniIcons.PlayIcon,next:MiniIcons.NextIcon,repeat:MiniIcons.RepeatIcon,
+  lyrics:MiniIcons.MicIcon,queue:MiniIcons.QueueIcon,source:MiniIcons.SourceIcon,sleep:MiniIcons.MoonIcon,
+  tone:MiniIcons.SlidersIcon,mute:MiniIcons.VolumeMuteIcon,volume:MiniIcons.VolumeIcon,expand:MiniIcons.ExpandIcon
+};
+import {miniButtons,type MiniButton} from '../miniButtons';
+import {TonePanel} from '../components/TonePanel';
+import {SlidersIcon as ToneIcon} from '../components/icons';
 import {Rail} from '../components/Rail';
 import {ProxyPanel} from '../components/ProxyPanel';
 import { ProfileBadge } from '../components/ProfileBadge';
@@ -53,8 +63,8 @@ import {
   VolumeIcon,
 } from '../components/icons';
 
-type Category = 'player' | 'mini' | 'custom' | 'proxy' | 'stats' | 'profile' | 'taste' | 'general' | 'audio' | 'storage' | 'appearance' | 'about';
-type AppearanceTab = 'view' | 'player' | 'mini' | 'custom';
+type Category = 'tone' | 'player' | 'mini' | 'karaoke' | 'custom' | 'proxy' | 'stats' | 'profile' | 'taste' | 'general' | 'audio' | 'storage' | 'appearance' | 'about';
+type AppearanceTab = 'view' | 'player' | 'mini' | 'karaoke' | 'custom';
 
 import { version as APP_VERSION } from '../../package.json';
 
@@ -185,7 +195,7 @@ export function SettingsView({
 }) {
   const { t } = useT();
   const [category, setCategory] = useState<Category>(initialCategory);
-  const appearanceTab:AppearanceTab = category==='player'||category==='mini'||category==='custom'?category:'view';
+  const appearanceTab:AppearanceTab = category==='player'||category==='mini'||category==='karaoke'||category==='custom'?category:'view';
   const [nickname, setNickname] = useState(data.profile.nickname);
   const [confirmReset, setConfirmReset] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -265,12 +275,7 @@ export function SettingsView({
     }
   };
 
-  const eqPresets: Array<{ key: EqPreset; label: string; bass: number; vocal: number; treble: number }> = [
-    { key: 'flat', label: 'Flat', bass: 0, vocal: 0, treble: 0 },
-    { key: 'bass', label: 'Bass Boost', bass: 8, vocal: 0, treble: 2 },
-    { key: 'vocal', label: 'Vocal', bass: -2, vocal: 6, treble: 1 },
-    { key: 'night', label: 'Night', bass: -4, vocal: 2, treble: -3 },
-  ];
+
 
 
   const NICK_FONTS: Array<{ key: string; label: string }> = [
@@ -328,6 +333,19 @@ export function SettingsView({
   const [fontGroup, setFontGroup] = useState<'system' | 'modern' | 'serif' | 'mono'>('system');
   const [tasteOpen, setTasteOpen] = useState(false);
 
+  const [query,setQuery]=useState('');
+  const keywords:Record<Category,string>={
+    tone:'скорость темп воспроизведения частоты бас пресеты вокал эквалайзер звук pitch speed eq',
+    audio:'звук качество устройство громкость нормализация кроссфейд затухание бесшовное',
+    player:'обложка пластинка перемотка визуализатор заголовок ползунок спектр',
+    mini:'ширина кнопки таймер сна очередь сейчас играет дизлайк фон обложка макет высота радиус прогресс ползунок прозрачность',
+    karaoke:'текст песни субтитры размытие скругление обложка перемотка ползунок громкость визуализатор',
+    appearance:'цвет тема акцент шрифт анимации размер плотность светлая тёмная',
+    general:'запуск язык трей клавиши уведомления автозапуск обновления',
+    storage:'кэш кеш место очистить загрузки история',profile:'аватар баннер ник имя статус описание',
+    custom:'фон картинка изображение свечение обложка визуализатор',taste:'артисты рекомендации жанры волна',
+    stats:'прослушивания время треки',proxy:'сеть соединение socks5',about:'версия разработчик lotus'
+  };
   const groups: Array<{ title: string; items: Array<{ key: Category; label: string; icon: React.ReactNode }> }> = [
     {
       title: t('settings.categories.profile'),
@@ -342,6 +360,7 @@ export function SettingsView({
       items: [
         { key: 'general', label: t('settings.cat.general'), icon: <GlobeIcon size={17} /> },
         { key: 'audio', label: t('settings.cat.audio'), icon: <VolumeIcon size={17} /> },
+        { key:'tone',label:'Эквалайзер и темп',icon:<ToneIcon size={17}/> },
         { key: 'proxy', label: settings.language==='en'?'Proxy':'Прокси', icon:<GlobeIcon size={17}/> },
         { key: 'storage', label: t('settings.cat.storage'), icon: <LibraryIcon size={17} /> },
       ],
@@ -349,12 +368,15 @@ export function SettingsView({
     {title:'Интерфейс',items:[
       {key:'appearance',label:settings.language==='en'?'Appearance':'Вид',icon:<SunIcon size={17}/>},
       {key:'player',label:'Плеер',icon:<DiscIcon size={17}/>},
+      {key:'karaoke',label:'Плеер караоке',icon:<DiscIcon size={17}/>},
       {key:'mini',label:'Мини-плеер',icon:<LibraryIcon size={17}/>},
       {key:'custom',label:'Кастом',icon:<ImageIcon size={17}/>},
     ]},
     { title: t('settings.categories.info'), items: [{ key: 'about', label: t('settings.cat.about'), icon: <InfoIcon size={17} /> }] },
   ];
 
+  const normalize=(text:string)=>text.toLowerCase().replaceAll('ё','е').replace(/[-–]/g,' ');
+  const results=groups.map(group=>({...group,items:group.items.filter(item=>normalize(query).trim().split(/\s+/).every(word=>normalize(group.title+' '+item.label+' '+keywords[item.key]).includes(word)))})).filter(group=>group.items.length);
   const appearanceContent = (() => {
     if (appearanceTab === 'view') return (
       <>
@@ -611,6 +633,29 @@ export function SettingsView({
       </>
     );
 
+    if (appearanceTab === 'karaoke') {
+      const mode = (settings.karaokeDeck??'inherit')==='inherit' ? settings.deck??'normal' : settings.karaokeDeck;
+      return <div className="deck-settings">
+        <div className="deck-demo" data-mode={mode}><i style={{borderRadius:mode==='record'?'50%':(settings.karaokeRadius??26)/4}}/><div><b/><b/><b/></div></div>
+        <SectionTitle>Обложка</SectionTitle>
+        <Segmented<NonNullable<Settings['karaokeDeck']>> value={settings.karaokeDeck??'inherit'} options={[
+          {key:'inherit',label:'Как в плеере'},{key:'normal',label:'Обычная'},{key:'record',label:'Пластинка'},{key:'big',label:'Большая'}
+        ]} onChange={karaokeDeck=>onChange({karaokeDeck})}/>
+        {mode!=='record'&&<Slider label="Скругление" value={settings.karaokeRadius??26} min={0} max={90} display={(settings.karaokeRadius??26)+' px'} onChange={karaokeRadius=>onChange({karaokeRadius})}/>}
+        <SectionTitle>Перемотка</SectionTitle>
+        <Segmented<ProgressStyle> value={settings.karaokeProgress??'line'} options={[
+          {key:'line',label:'Обычная'},{key:'dots',label:'Точки'},{key:'slim',label:'Тонкая'},{key:'segments',label:'Деления'},{key:'wave',label:'Волна'},{key:'neon',label:'Неон'}
+        ]} onChange={karaokeProgress=>onChange({karaokeProgress})}/>
+        <SectionTitle>Визуализатор</SectionTitle>
+        <Segmented<NonNullable<Settings['karaokeSpectrum']>> value={settings.karaokeSpectrum??'bars'} options={[
+          {key:'bars',label:'Столбики'},{key:'mirror',label:'Зеркало'},{key:'dots',label:'Точки'},{key:'curve',label:'Кривая'},{key:'off',label:'Выкл.'}
+        ]} onChange={karaokeSpectrum=>onChange({karaokeSpectrum})}/>
+        <Toggle label="Громкость внизу экрана" checked={settings.karaokeVolume!==false} onChange={karaokeVolume=>onChange({karaokeVolume})}/>
+        <SectionTitle>Текст песни</SectionTitle>
+        <Slider label="Размытие соседних строк" min={0} max={8} value={settings.karaokeBlur??4} display={(settings.karaokeBlur??4)+' px'} onChange={karaokeBlur=>onChange({karaokeBlur})}/>
+        <Toggle label="Плавная смена строк" checked={settings.karaokeMotion!==false} onChange={karaokeMotion=>onChange({karaokeMotion})}/>
+      </div>
+    }
     if (appearanceTab === 'mini') return (
       <>
 <div className="deck-settings"><SectionTitle>Фон мини-плеера</SectionTitle><Segmented<NonNullable<Settings["miniFill"]>> value={settings.miniFill??"theme"} options={[{"key":"theme","label":"Тема"},{"key":"empty","label":"Без фона"},{"key":"color","label":"Цвет обложки"},{"key":"blur","label":"Размытая обложка"}]} onChange={v=>onChange({miniFill:v})}/><Toggle label="Круглая обложка" checked={!!settings.miniRound} onChange={miniRound=>onChange({miniRound})}/><Toggle label="Прогресс фоном" checked={!!settings.miniProgress} onChange={miniProgress=>onChange({miniProgress})}/></div>
@@ -625,10 +670,27 @@ export function SettingsView({
             </button>)}
         </div>
         <div className="mt-4 space-y-3">
+          <Slider label="Ширина" min={45} max={100} value={settings.miniWidth??(settings.miniLayout==='classic'||settings.miniLayout==='studio'?100:94)} display={(settings.miniWidth??(settings.miniLayout==='classic'||settings.miniLayout==='studio'?100:94))+'%'} onChange={miniWidth=>onChange({miniWidth})}/>
+          <Hint>Минимальная ширина зависит от числа включённых кнопок.</Hint>
           <Slider label="Высота" value={settings.miniHeight??96} min={80} max={136} display={(settings.miniHeight??96)+' px'} onChange={miniHeight=>onChange({miniHeight})}/>
           <Slider label="Радиус" value={settings.miniRadius??(!settings.miniLayout||settings.miniLayout==='classic'?0:36)} min={0} max={68} display={(settings.miniRadius??(!settings.miniLayout||settings.miniLayout==='classic'?0:36))+' px'} onChange={miniRadius=>onChange({miniRadius})}/>
           <Slider label="Непрозрачность" value={settings.miniOpacity??86} min={20} max={100} display={(settings.miniOpacity??86)+'%'} onChange={miniOpacity=>onChange({miniOpacity})}/>
           <Toggle label="Матовое стекло" checked={settings.miniBlur!==false} onChange={miniBlur=>onChange({miniBlur})}/>
+        </div>
+        <div className="mini-options">
+          <div className="mini-options-heading">
+            <SectionTitle>Кнопки мини-плеера</SectionTitle>
+            <button type="button" onClick={()=>onChange({miniButtons:{}})}>Показать все</button>
+          </div>
+          <div className="mini-options-grid">
+            {(Object.keys(miniButtons) as MiniButton[]).map(id=>{
+              const Icon=buttonIcons[id],enabled=settings.miniButtons?.[id]!==false;
+              return <button type="button" key={id} role="switch" aria-checked={enabled}
+                onClick={()=>onChange({miniButtons:{...settings.miniButtons,[id]:!enabled}})}>
+                <Icon size={16}/><span>{miniButtons[id]}</span><i aria-hidden="true"/>
+              </button>
+            })}
+          </div>
         </div>
         <SectionTitle>Полоса прогресса в мини-плеере</SectionTitle>
         <Hint>Как выглядит полоса воспроизведения в нижней панели.</Hint>
@@ -908,7 +970,6 @@ export function SettingsView({
       case 'taste': {
         const {shades}=tasteClusters(data);
         const colors=['rgb(var(--c-accent))','#84bdf9','#c9a1fa','#ff977b','#ffd06a'];
-        const hidden=Object.entries(settings.hiddenWave??{});
         return <>
           <div className="flex items-center justify-between"><SectionTitle>Оттенки вкуса</SectionTitle>
             <span className="rounded-full bg-white/5 px-3 py-1.5 text-xs text-dim">{period()}</span>
@@ -940,13 +1001,7 @@ export function SettingsView({
               </div>
             </section>
           })}
-          {!!hidden.length&&<details className="rounded-2xl bg-panel2/50 p-4">
-            <summary className="cursor-pointer font-bold text-sm">Скрытые треки · {hidden.length}</summary>
-            {hidden.map(([key,t])=><div key={key} className="mt-3 flex items-center gap-3 text-xs">
-              <span className="min-w-0 flex-1 truncate">{t.artist} — {t.title}</span>
-              <button className="rounded-full bg-white/10 px-3 py-2" onClick={()=>{const next={...settings.hiddenWave};delete next[key];onChange({hiddenWave:next})}}>Вернуть</button>
-            </div>)}
-          </details>}
+
           {!!Object.keys(settings.tasteBoosts).length&&<button className="text-xs text-dim" onClick={()=>onChange({tasteBoosts:{}})}>Сбросить прежние настройки отдельных артистов</button>}
         </>;
       }
@@ -996,7 +1051,7 @@ export function SettingsView({
                 checked={settings.autoStart}
                 onChange={(autoStart) => onChange({ autoStart })}
                 label="Автозапуск"
-                hint="LotusCloud открывается сам, когда включается компьютер"
+                hint="Lotus открывается сам, когда включается компьютер"
               />
               <Toggle
                 checked={settings.minimizeToTray}
@@ -1021,6 +1076,7 @@ export function SettingsView({
           </>
         );
 
+      case 'tone': return <TonePanel settings={settings} onChange={onChange}/>;
       case 'audio':
         return (
           <>
@@ -1064,27 +1120,6 @@ export function SettingsView({
               <Toggle checked={settings.crossfade} onChange={(crossfade) => onChange({ crossfade })} label={t('settings.crossfade')} hint={t('settings.crossfadeHint')} />
             </div>
 
-            <SectionTitle>Эквалайзер</SectionTitle>
-            <Hint>Три полосы поверх аудиодвижка: бас, вокал и высокие. Работает и с нормализацией, и без неё.</Hint>
-            <div className="flex flex-wrap gap-1.5">
-              {eqPresets.map((preset) => (
-                <button
-                  key={preset.key}
-                  onClick={() => onChange({ eqPreset: preset.key, eqBass: preset.bass, eqVocal: preset.vocal, eqTreble: preset.treble })}
-                  className={cn(
-                    'rounded-pill px-3.5 py-1.5 text-[11px] font-bold transition',
-                    settings.eqPreset === preset.key ? 'bg-lime text-ink' : 'border border-white/10 text-dim hover:text-white',
-                  )}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-            <div className="mt-4 space-y-3">
-              <Slider label="Бас" value={settings.eqBass} display={`${settings.eqBass > 0 ? '+' : ''}${settings.eqBass} дБ`} min={-12} max={12} onChange={(eqBass) => onChange({ eqBass, eqPreset: 'custom' })} />
-              <Slider label="Вокал" value={settings.eqVocal} display={`${settings.eqVocal > 0 ? '+' : ''}${settings.eqVocal} дБ`} min={-12} max={12} onChange={(eqVocal) => onChange({ eqVocal, eqPreset: 'custom' })} />
-              <Slider label="Высокие" value={settings.eqTreble} display={`${settings.eqTreble > 0 ? '+' : ''}${settings.eqTreble} дБ`} min={-12} max={12} onChange={(eqTreble) => onChange({ eqTreble, eqPreset: 'custom' })} />
-            </div>
           </>
         );
 
@@ -1131,14 +1166,14 @@ export function SettingsView({
         );
       }
 
-      case 'appearance': case 'player': case 'mini': case 'custom': return appearanceContent;
+      case 'appearance': case 'player': case 'karaoke': case 'mini': case 'custom': return appearanceContent;
       case 'about':
         return (
           <>
             <div className="flex flex-col items-center py-4">
               <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-lime text-ink shadow-glow"><LotusIcon size={46} /></span>
-              <p className="mt-4 text-xl font-extrabold text-white">LotusCloud</p>
-              <p className="mt-1 text-[11px] text-dim">LotusCloud · музыка без границ</p>
+              <p className="mt-4 text-xl font-extrabold text-white">Lotus</p>
+              <p className="mt-1 text-[11px] text-dim">Lotus · музыка без границ</p>
             </div>
             <div className="space-y-1">
               <Row icon={<InfoIcon size={17} />} label={t('settings.aboutVersion')} detail={t('settings.aboutActual')} right={<span className="font-pixel text-[10px] text-dim">{APP_VERSION}</span>} />
@@ -1176,7 +1211,9 @@ export function SettingsView({
           </button>
           <button aria-label="Закрыть" className="rounded-full p-1 text-dim hover:text-white" onClick={onClose}><CloseIcon size={16} /></button>
         </div>
-            {groups.map((group) => (
+            <input type="search" className="lotus-find" placeholder="Поиск настроек" aria-label="Поиск настроек" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&results.length)setCategory(results[0].items[0].key);if(e.key==='Escape'&&query){e.preventDefault();e.stopPropagation();setQuery('')}}}/>
+            {!results.length&&<p className="p-3 text-xs text-dim">Ничего не найдено</p>}
+            {results.map((group) => (
               <div key={group.title} className="mb-3 last:mb-0">
                 <p className="px-3 pb-1.5 pt-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-dim">{group.title}</p>
                 <div className="overflow-hidden rounded-2xl bg-panel">

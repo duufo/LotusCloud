@@ -1,8 +1,8 @@
 import {useEffect,useRef} from 'react';
 
-type Props={playing:boolean;getAnalyser:()=>AnalyserNode|null;height:number;className?:string};
+type Props={styleMode?:string;playing:boolean;getAnalyser:()=>AnalyserNode|null;height:number;className?:string};
 
-export function WaveVisualizer({playing,getAnalyser,height,className=''}:Props){
+export function WaveVisualizer({styleMode,playing,getAnalyser,height,className=''}:Props){
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{
   const canvas=ref.current,ctx=canvas?.getContext('2d');
@@ -34,7 +34,7 @@ export function WaveVisualizer({playing,getAnalyser,height,className=''}:Props){
    const hz=node?node.context.sampleRate/node.fftSize:1;
    const edge=(i:number)=>Math.max(1,Math.floor(42*Math.pow(340,i/count)/hz));
    c.clearRect(0,0,width,height);
-   const mode=canvas!.closest<HTMLElement>('.lotus-window')?.dataset.spectrum;
+   const mode=styleMode??canvas!.closest<HTMLElement>('.lotus-window')?.dataset.spectrum;
    if(mode==='off')return;
    c.fillStyle=c.strokeStyle='#fafafa';
    if(mode==='curve'){c.beginPath();c.globalAlpha=.9;c.lineWidth=2;c.lineJoin='round'}
@@ -58,7 +58,7 @@ export function WaveVisualizer({playing,getAnalyser,height,className=''}:Props){
     }
     c.globalAlpha=.25+.7*levels[i];
     c.beginPath();c.roundRect(x,height-h-2,w,h,Math.min(3,w/2));c.fill();
-    if(peaks[i]>.06){
+    if(!styleMode&&peaks[i]>.06){
      c.globalAlpha=.88;
      c.fillRect(x,height-7-peaks[i]*(height-9),w,1.4);
     }
@@ -67,6 +67,6 @@ export function WaveVisualizer({playing,getAnalyser,height,className=''}:Props){
   const observer=new ResizeObserver(resize);observer.observe(canvas);resize();
   if(playing)frame=requestAnimationFrame(draw);
   return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
- },[playing,getAnalyser,height]);
+ },[playing,getAnalyser,height,styleMode]);
  return <canvas aria-hidden="true" ref={ref} className={'spectrum '+className} style={{height}}/>;
 }

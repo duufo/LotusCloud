@@ -1,3 +1,4 @@
+import {hz,levels,speed} from '../tone';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AudioQuality, SourcePriority, Track } from '../types';
 
@@ -6,6 +7,8 @@ export type RepeatMode = 'off' | 'all' | 'one';
 type Notify = (text: string, type?: 'success' | 'error' | 'info') => void;
 
 export interface PlayerOptions {
+  tempo?: number;
+  eqBands?: number[];
   analyse?: boolean;
   onListen?: (artist:string, seconds:number)=>void;
   wave?: boolean;
@@ -40,9 +43,7 @@ interface Normalizer {
   context: AudioContext;
   source: MediaElementAudioSourceNode;
   analyser: AnalyserNode;
-  bass: BiquadFilterNode;
-  vocal: BiquadFilterNode;
-  treble: BiquadFilterNode;
+  bands: BiquadFilterNode[];
   compressor: DynamicsCompressorNode;
   gain: GainNode;
 }
@@ -118,6 +119,7 @@ export function usePlayer(
   }), []);
 
   const [analysable, setAnalysable] = useState(false);
+  const readPosition = useCallback(() => audioRef.current?.currentTime, []);
   const getAnalyser = useCallback(() => normalizerRef.current?.analyser ?? null, []);
   const directAudio = useRef<() => HTMLAudioElement>(() => audioRef.current!);
   const detachRef = useRef<(() => void) | null>(null);
@@ -137,7 +139,7 @@ export function usePlayer(
       entry.last = audio.currentTime;
       if (!audio.seeking && delta>0 && delta<2) {
         entry.heard += delta;
-        optionsRef.current.onListen?.(entry.track.artist, delta);
+        optionsRef.current.onListen?.(entry.track.artist, delta/(audio.playbackRate||1));
       }
       if (!entry.rewarded && audio.duration>0 && entry.heard > .8*audio.duration) {
         entry.rewarded = true;
@@ -222,6 +224,11 @@ export function usePlayer(
     audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('error', onError);
+    if(!window.lotusNative){
+      audio.preservesPitch=true;
+      audio.defaultPlaybackRate=audio.playbackRate=speed(optionsRef.current.tempo);
+    }
+    if(window.lotusNative)audio.playbackRate=speed(optionsRef.current.tempo);
     audioRef.current = audio;
     detachRef.current = () => {
       audio.removeEventListener('timeupdate', onTime);
@@ -325,7 +332,11 @@ export function usePlayer(
 
   // The analyser shares the EQ chain, including when EQ and normalization are off.
   // Тумблер лишь плавно меняет параметры, не разрывая поток и не обнуляя gain.
-  const eqActive = options.eqBass !== 0 || options.eqVocal !== 0 || options.eqTreble !== 0;
+  useEffect(()=>{
+    const audio=audioRef.current;
+    if(audio){if(!window.lotusNative)audio.defaultPlaybackRate=speed(options.tempo);audio.playbackRate=speed(options.tempo)}
+  },[options.tempo]);
+  const eqActive=levels(options).some(Boolean);
   const needsGraph = !window.lotusNative && analysable && (options.normalizeVolume || eqActive || options.analyse);
 
   useEffect(() => {
@@ -342,24 +353,19 @@ export function usePlayer(
         analyser.fftSize = 2048;
         analyser.smoothingTimeConstant = .72;
         analyser.maxDecibels = -18;
-        const bass = context.createBiquadFilter();
-        bass.type = 'lowshelf';
-        bass.frequency.value = 180;
-        const vocal = context.createBiquadFilter();
-        vocal.type = 'peaking';
-        vocal.frequency.value = 1200;
-        vocal.Q.value = 1;
-        const treble = context.createBiquadFilter();
-        treble.type = 'highshelf';
-        treble.frequency.value = 5200;
+        const bands=hz.map((freq,i)=>{
+          const band=context.createBiquadFilter();
+          band.type=i===0?'lowshelf':i===hz.length-1?'highshelf':'peaking';
+          band.frequency.value=Math.min(freq,context.sampleRate*.47);
+          band.Q.value=1.35;
+          return band;
+        });
         const compressor = context.createDynamicsCompressor();
         const gain = context.createGain();
         // Источник → анализатор → бас → вокал → высокие → компрессор → громкость → выход.
         source.connect(analyser);
-        analyser.connect(bass);
-        bass.connect(vocal);
-        vocal.connect(treble);
-        treble.connect(compressor);
+        analyser.connect(bands[0]);
+        bands.forEach((band,i)=>band.connect(bands[i+1]??compressor));
         compressor.connect(gain);
         gain.connect(context.destination);
         // Нейтральное состояние по умолчанию — звук никогда не пропадает.
@@ -369,7 +375,7 @@ export function usePlayer(
         compressor.attack.value = 0.003;
         compressor.release.value = 0.25;
         gain.gain.value = 1;
-        node = { context, source, analyser, bass, vocal, treble, compressor, gain };
+        node = { context, source, analyser, bands, compressor, gain };
         normalizerRef.current = node;
       } catch (error) {
         void window.api.logAudioError({ message: `normalization: ${error instanceof Error ? error.message : String(error)}`, code: 'normalize' });
@@ -388,10 +394,8 @@ export function usePlayer(
 
     if (node.context.state !== 'running') void node.context.resume().catch(() => {});
 
-    // Эквалайзер: бас / вокал / высокие (BiquadFilterNode).
-    ramp(node.bass.gain, Math.max(-12, Math.min(12, options.eqBass)));
-    ramp(node.vocal.gain, Math.max(-12, Math.min(12, options.eqVocal)));
-    ramp(node.treble.gain, Math.max(-12, Math.min(12, options.eqTreble)));
+    const gains=levels(options);
+    node.bands.forEach((band,i)=>ramp(band.gain,gains[i]));
 
     if (options.normalizeVolume) {
       ramp(node.compressor.threshold, -18);
@@ -405,7 +409,7 @@ export function usePlayer(
       ramp(node.compressor.ratio, 1);
       ramp(node.gain.gain, 1);
     }
-  }, [needsGraph, options.audioDeviceId, options.normalizeVolume, options.eqBass, options.eqVocal, options.eqTreble]);
+  }, [needsGraph, options.eqBands, options.audioDeviceId, options.normalizeVolume, options.eqBass, options.eqVocal, options.eqTreble]);
 
 
   // Gapless: заранее резолвим следующий трек, чтобы переход был мгновенным.
@@ -681,6 +685,7 @@ export function usePlayer(
   }, []);
 
   return {
+    readPosition,
     getAnalyser,
     current,
     queue,

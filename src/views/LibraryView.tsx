@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppData, Track } from '../types';
 import { TrackRow, type RowAction } from '../components/TrackRow';
@@ -92,10 +93,12 @@ export function LibraryView({data,onLocal,onImport,onPlayList,onShufflePlay,onQu
     </select>
     <label className="flex items-center gap-2 rounded-full bg-panel px-3 py-2"><SearchIcon size={15}/><input type="search" value={query} onChange={e=>filter(e.target.value)} placeholder="Найти" className="w-28 bg-transparent text-white outline-none"/></label>
   </div>;
+  const phoneRoot=typeof document==='undefined'?null:document.querySelector('.lotus-window[data-phone]');
+  const choices=tabs.map((name,i)=><button key={name} aria-pressed={i===tab} onClick={()=>{setTab(i);open('')}} className={'text-2xl font-extrabold tracking-tight '+(i===tab?'text-white':'text-dim hover:text-white')}>{name}</button>);
   return <div key={selected+tab} className="library-screen anim-fade h-full overflow-y-auto px-6 pb-44">
     {!active ? <>
       <nav className="flex flex-wrap items-center gap-5">
-        {tabs.map((name,i)=><button key={name} onClick={()=>{setTab(i);open('')}} className={'text-2xl font-extrabold tracking-tight '+(i===tab?'text-white':'text-dim hover:text-white')}>{name}</button>)}
+        {phoneRoot?<><strong className="lotus-lib-title">Медиатека</strong>{createPortal(<nav className="lotus-lib-switch" aria-label="Разделы медиатеки">{choices}</nav>,phoneRoot)}</>:choices}
         <button className="lib-tool" title="Создать плейлист" onClick={onCreatePlaylist}><PlusIcon size={21}/></button>
         <button className="lib-tool" title="Импорт по ссылке" onClick={onImport}><ImportIcon size={19}/></button>
         {onLocal&&<label className="lib-tool">С телефона<input type="file" hidden accept="audio/*" multiple onChange={async event=>{

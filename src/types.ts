@@ -21,6 +21,13 @@ export type EqPreset = 'flat' | 'bass' | 'vocal' | 'night' | 'custom';
 
 export type MusicRoute={mode:'system'|'direct'|'http'|'socks5';host:string;port:number};
 export interface Settings {
+  karaokeDeck?: 'inherit'|'normal'|'record'|'big';
+  karaokeProgress?: ProgressStyle;
+  karaokeRadius?: number;
+  karaokeSpectrum?: 'bars'|'mirror'|'dots'|'curve'|'off';
+  karaokeVolume?: boolean;
+  karaokeBlur?: number;
+  karaokeMotion?: boolean;
   deck?:'normal'|'record'|'big';
   titleAlign?:'left'|'center'|'right';
   spectrum?:'bars'|'mirror'|'dots'|'curve'|'off';
@@ -48,6 +55,8 @@ export interface Settings {
   phoneTitle?: 'left'|'center';
   phonePlay?: 'circle'|'plain';
   phoneQueue?: 'compact'|'normal';
+  miniWidth?:number;
+  miniButtons?:Partial<Record<import('./miniButtons').MiniButton,boolean>>;
   miniLayout?: 'classic' | 'island' | 'vinyl' | 'studio' | 'capsule';
   miniHeight?: number;
   miniRadius?: number;
@@ -120,6 +129,8 @@ export interface Settings {
   particleDensity: number;
   /** Свой CSS, применяемый поверх интерфейса. */
   customCss: string;
+  eqBands?: number[];
+  tempo?: number;
   eqPreset: EqPreset;
   eqBass: number;
   eqVocal: number;

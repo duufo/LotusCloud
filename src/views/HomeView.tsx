@@ -19,7 +19,7 @@ export function HomeView({
   waveTags,
   waveStarting,
   isPlaying,
-  currentWaveTrack,
+  currentWaveTrack, getAnalyser,
   onStartWave,
   onStopWave,
   animationsEnabled = true,
@@ -32,6 +32,7 @@ export function HomeView({
   waveTags: WaveTags;
   waveStarting: boolean;
   isPlaying: boolean;
+  getAnalyser?:()=>AnalyserNode|null;
   currentWaveTrack: Track | null;
   onStartWave: (tags: WaveTags) => void;
   onStopWave: () => void;
@@ -107,17 +108,16 @@ export function HomeView({
               <div className="absolute -left-16 top-1/2 h-60 w-60 -translate-y-1/2 rounded-full bg-lime/[0.045] blur-3xl" />
               <div className="absolute bottom-0 right-1/3 h-40 w-64 rounded-full bg-violet-500/[0.05] blur-3xl" />
             </div>
-            <HalftoneWave
+            <HalftoneWave getAnalyser={getAnalyser} artwork={currentWaveTrack?.artwork||recent[0]?.artwork}
               animate={animationsEnabled && typeof window!=="undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches}
-              active={waveActive && isPlaying && animationsEnabled}
+              active={isPlaying}
               pointerRef={pointerRef}
               className="absolute inset-y-0 right-0 h-full w-[45%]"
             />
           </div>
 
           <div className="relative z-10 flex min-w-0 flex-col">
-            <h1 className="ph-wave-title hidden">{tags.vibe==="flow"&&ru?(hour<5?"Ночь":hour<12?"Утро":hour<18?"День":"Вечер")+" в оттенках вашего вкуса":t(`home.wave.title.${tags.vibe}`)}</h1>
-            <h1>{t(`home.wave.title.${tags.vibe}`)}<br/>
+            <h1 className="ph-wave-title">{t(`home.wave.title.${tags.vibe}`)}<br/>
               <span>{tags.vibe==='flow' && lang==='ru'? greeting+' версия':t(`home.wave.sub.${tags.vibe}`)}</span>
             </h1>
             <p className="mt-3 text-sm font-bold text-dim">{t('home.wave.caption')}</p>

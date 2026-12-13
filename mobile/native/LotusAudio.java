@@ -29,6 +29,7 @@ public class LotusAudio extends Plugin {
         String command=call.getString("command","");
         Intent i=new Intent(getContext(),Playback.class).setAction(command);
         for(String key:new String[]{"id","url","title","artist"})i.putExtra(key,call.getString(key,""));
+        i.putExtra("tempo",call.getData().optDouble("tempo",1d));
         i.putExtra("value",call.getData().optDouble("value",1d));
         i.putExtra("hls",call.getData().optBoolean("hls",false));
         i.putExtra("keep",call.getData().optBoolean("keep",true));

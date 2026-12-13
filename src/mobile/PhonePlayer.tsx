@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {parseLrc,findActiveLine} from '../components/LyricsModal';
 import {TrackCover} from '../components/TrackCover';
 import {PlatformIcon} from '../components/PlatformIcon';
-import {ChevronDownIcon,PlayIcon,PauseIcon,RepeatIcon,PrevIcon,NextIcon,ShuffleIcon,HeartIcon,MoreIcon,MicIcon,QueueIcon} from '../components/icons';
+import {DislikeIcon,ChevronDownIcon,PlayIcon,PauseIcon,RepeatIcon,PrevIcon,NextIcon,ShuffleIcon,HeartIcon,MoreIcon,MicIcon,QueueIcon} from '../components/icons';
 import type {PlayerApi} from '../hooks/usePlayer';
 import type {PlayerAction} from '../components/FullPlayer';
 import type {Track,Settings} from '../types';
@@ -46,10 +46,11 @@ export function PhonePlayer({player:p,liked,settings:s,action}:Props){
  const play=<button aria-label={p.isPlaying?'Пауза':'Играть'} className="ph-play" onClick={()=>void p.toggle()}>{p.isPlaying?<PauseIcon size={25}/>:<PlayIcon size={25}/>}</button>;
  const duration=p.duration||t.duration;
  const heart=<button aria-label="Любимые" aria-pressed={liked} onClick={()=>action('like',t)}><HeartIcon filled={liked} size={22}/></button>;
+ const dislike=<button aria-label="Не рекомендовать" onClick={()=>action('hide',t)}><DislikeIcon size={20}/></button>;
  const small=<TrackCover src={cover} className="h-10 w-10 shrink-0 rounded-xl"/>;
  return <>
  {mode==='mini'?<div {...swipe} className="ph-mini" data-running={p.isPlaying} data-round={s.miniRound} data-fill={s.miniFill} style={{height:Math.min(86,s.miniHeight??68),borderRadius:s.miniRadius}} data-layout={s.miniLayout}>
- <button aria-label="Развернуть плеер" onClick={()=>set('art')}>{small}{label}</button>{s.miniFill==='blur'&&cover&&<img className="mini-mist" src={cover} alt=""/>}{s.miniProgress&&<em style={{width:p.progress*100+'%'}}/>}<time>{formatTime(p.currentTime)}</time>{heart}{play}{more}<i style={{width:p.progress*100+'%'}}/></div>:
+ <button aria-label="Развернуть плеер" onClick={()=>set('art')}>{small}{label}</button>{s.miniFill==='blur'&&cover&&<img className="mini-mist" src={cover} alt=""/>}{s.miniProgress&&<em style={{width:p.progress*100+'%'}}/>}<time>{formatTime(p.currentTime)}</time>{s.miniButtons?.dislike&&dislike}{s.miniButtons?.like!==false&&heart}{play}{s.miniButtons?.next!==false&&<button aria-label="Следующий трек" onClick={()=>void p.next()}><NextIcon size={20}/></button>}{s.miniButtons?.queue&&<button aria-label="Сейчас играет" onClick={()=>set("queue")}><QueueIcon size={19}/></button>}{more}<i style={{width:p.progress*100+'%'}}/></div>:
  <section {...swipe} className="ph-full" data-mode={mode} data-running={p.isPlaying} data-style={s.phoneStyle} data-background={s.phoneBackground||'tint'} data-title={s.phoneTitle} data-play={s.phonePlay}>
  {s.particleEffect!=='off'&&s.animations!=='none'&&<Snowfall effect={s.particleEffect} density={s.particleDensity} speed={s.particleSpeed}/>}
  <img src={s.phoneImage||cover||undefined} alt="" className="ph-blur"/>
@@ -59,10 +60,10 @@ export function PhonePlayer({player:p,liked,settings:s,action}:Props){
  <button className="ph-item" aria-current={p.index===i?'true':undefined} key={i} onClick={()=>void p.playAt(i)}><TrackCover src={track.artwork} className="h-10 w-10 rounded-xl"/><span><b>{track.title}</b><small>{track.artist}</small></span>{formatTime(track.duration)}</button>)}</div>:
  mode==='lyrics'&&(!current||current.lines.length||current.plain)?<div className="ph-lyrics">
  <b aria-hidden="true">•••</b>{!current?'Ищем текст…':current.lines.length?current.lines.map((line,i)=>
- <button key={i} ref={i===index?active:null} aria-current={i===index?'true':undefined} onClick={()=>duration&&p.seek(line.time/duration)}>{line.text}</button>):<p>{current.plain}</p>}</div>:
- <div className="ph-art"><TrackCover src={cover} title={t.title} artist={t.artist} className="ph-cover"/>{label}{mode==='lyrics'&&<small>Текст пока недоступен</small>}</div>}
- <footer><div className="ph-tools">{heart}<button aria-label="Караоке" aria-pressed={mode==='lyrics'} onClick={()=>set(mode==='lyrics'?'art':'lyrics')}><MicIcon size={20}/></button><button aria-label="Очередь" aria-pressed={mode==='queue'} onClick={()=>set(mode==='queue'?'art':'queue')}><QueueIcon size={21}/></button></div>
- {!s.customSliderThumbEnabled?<WaveProgress progress={p.progress} playing={p.isPlaying} onSeek={p.seek} variant={s.progressStyle}/>:<input data-progress={s.progressStyle} style={{backgroundSize:(p.progress*100)+'% 100%'}} type="range" min="0" max="1" step=".001" value={p.progress} aria-label="Перемотка" onChange={e=>p.seek(+e.target.value)}/>}
+ <button key={i} style={{filter:"blur("+Math.min(3,Math.max(0,Math.abs(i-index)-1)*.86)+"px)"}} ref={i===index?active:null} aria-current={i===index?'true':undefined} onClick={()=>duration&&p.seek(line.time/duration)}>{line.text}</button>):<p>{current.plain}</p>}</div>:
+ <div className="ph-art"><button className="lotus-art-button" aria-label="Открыть текст песни" onClick={()=>set(mode==="art"?"lyrics":"art")}><TrackCover key={t.id} src={cover} title={t.title} artist={t.artist} className="ph-cover"/></button>{label}{mode==='lyrics'&&<small>Текст пока недоступен</small>}</div>}
+ <footer><div className="ph-tools">{dislike}{heart}<button aria-label="Караоке" aria-pressed={mode==='lyrics'} onClick={()=>set(mode==='lyrics'?'art':'lyrics')}><MicIcon size={20}/></button><button aria-label="Очередь" aria-pressed={mode==='queue'} onClick={()=>set(mode==='queue'?'art':'queue')}><QueueIcon size={21}/></button></div>
+ {!s.customSliderThumbEnabled?<WaveProgress progress={p.progress} playing={p.isPlaying} onSeek={p.seek} variant={mode==='lyrics'?s.karaokeProgress??'line':s.progressStyle}/>:<input data-progress={s.progressStyle} style={{backgroundSize:(p.progress*100)+'% 100%'}} type="range" min="0" max="1" step=".001" value={p.progress} aria-label="Перемотка" onChange={e=>p.seek(+e.target.value)}/>}
  <div className="ph-times"><time>{formatTime(p.currentTime)}</time><time>{formatTime(duration)}</time></div>
  <div className="ph-controls">
  <button aria-pressed={p.repeat!=='off'} aria-label="Повтор" onClick={p.cycleRepeat}><RepeatIcon/>{p.repeat==='one'&&'1'}</button>
@@ -72,7 +73,7 @@ export function PhonePlayer({player:p,liked,settings:s,action}:Props){
  </section>}
  {menu&&<div className="ph-shade" onClick={()=>show(false)}><div className="ph-sheet" role="dialog"><div>
  <button className="ph-item" onClick={()=>set('lyrics')}>Текст песни</button>
- <button className="ph-item" onClick={()=>set('queue')}>Очередь</button>
+ <button className="ph-item" onClick={()=>set('queue')}>Сейчас играет</button>
  {([['wave','Волна по треку'],['hide','Не рекомендовать'],['playlist','В плейлист'],['download','Сохранить на устройстве'],['share','Скопировать ссылку'],['source','Открыть источник']] as const).map(([id,name])=><button key={id} className="ph-item" onClick={()=>{if(id==='playlist')set('mini');action(id,t)}}>{name}</button>)}
  <label className="ph-item" onClick={e=>e.stopPropagation()}>Таймер сна<select value={p.sleepMode} onChange={e=>p.setSleepMode(e.target.value as typeof p.sleepMode)}>{['off','15','30','60','track'].map((m,i)=><option key={m} value={m}>{['Выкл.','15 мин','30 мин','60 мин','До конца трека'][i]}</option>)}</select></label>
  </div></div></div>}

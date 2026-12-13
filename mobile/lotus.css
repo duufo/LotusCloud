@@ -1,0 +1,66 @@
+/* Handheld layout. Controls and artwork use the desktop theme tokens. */
+.lotus-window[data-phone]{
+ --dock-edge:max(9px,env(safe-area-inset-bottom));--dock-gap:8px;
+ --above-nav:calc(68px + var(--dock-edge) + var(--dock-gap));
+ --above-player:var(--above-nav);--pad-end:calc(var(--above-player) + 22px);
+ --bottom:var(--dock-edge);--gutter:clamp(12px,4vw,24px);
+}
+.lotus-window[data-phone]:has(.ph-mini){--above-player:calc(var(--above-nav) + var(--mobile-height) + 8px);--pad-end:calc(var(--above-player) + 22px)}
+.lotus-window[data-phone] .lotus-stage main{background:radial-gradient(ellipse at 75% -5%,rgb(var(--c-accent)/.055),transparent 40%)}
+[data-phone] :is(button,input,select){-webkit-tap-highlight-color:transparent}
+[data-phone] button{transition:scale .18s ease,background-color .2s,color .2s,opacity .2s}
+[data-phone] button:active{scale:.95}
+.lotus-window[data-phone] .ph-nav{display:grid;grid-template-columns:repeat(4,1fr);height:68px;bottom:var(--dock-edge);border-radius:26px;padding:5px;background:rgb(var(--c-panel)/.96);box-shadow:0 10px 38px #0005,inset 0 1px #ffffff12}
+.lotus-window[data-phone][data-tabs=flat] .ph-nav{border-radius:0;bottom:0;padding-bottom:var(--dock-edge);height:calc(68px + var(--dock-edge))}
+.lotus-window[data-phone] .ph-nav i{position:absolute;top:5px;left:5px;width:calc((100% - 10px)/4);height:58px;background:rgb(var(--c-white)/.085);border-radius:21px;transition:transform .38s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.lotus-window[data-phone] .ph-nav button{position:relative;min-width:0;background:transparent;gap:4px;color:var(--sub);font-weight:600}
+.lotus-window[data-phone] .ph-nav button[aria-current]{background:none;color:var(--lime)}
+.lotus-window[data-phone] .ph-nav svg{fill:none;width:23px;height:23px;transition:transform .32s ease}
+.lotus-window[data-phone] .ph-nav [aria-current] svg{transform:translateY(-1px) scale(1.08)}
+.lotus-window[data-phone] .ph-mini{bottom:var(--above-nav);border:1px solid #ffffff0f;box-shadow:0 6px 25px #0003;padding-inline:9px}
+.lotus-window[data-phone] .ph-mini button:not(:first-child){width:clamp(36px,10vw,46px);min-height:44px;flex-shrink:0}
+.lotus-window[data-phone] .ph-mini button:first-child{overflow:hidden;gap:8px}
+.lotus-window[data-phone] .ph-mini button:first-child>img{width:44px;height:44px;object-fit:cover}
+.lotus-window[data-phone] .ph-mini:has(>button:nth-of-type(5)) time{display:none}
+.lotus-window[data-phone] :is(.library-screen,.home-v2,.ph-scroll){padding-bottom:var(--pad-end);scroll-padding-bottom:var(--pad-end);overscroll-behavior-y:contain}
+.lotus-window[data-phone] .library-screen:has(.lotus-lib-title){padding-bottom:calc(var(--pad-end) + 58px);scroll-padding-bottom:calc(var(--pad-end) + 58px)}
+.lotus-window[data-phone] .library-screen>nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lotus-lib-title{width:100%;font-size:clamp(28px,8.5vw,44px);font-weight:850;letter-spacing:-.055em;margin-bottom:8px}
+[data-phone] .library-screen nav .lib-tool{min-height:44px;min-width:44px}
+.lotus-lib-switch{position:absolute;z-index:19;bottom:var(--above-player);left:10px;right:10px;display:grid;grid-template-columns:.6fr 1.14fr 1fr 1.36fr;align-items:center;background:rgb(var(--c-panel)/.97);border-radius:20px;padding:4px;box-shadow:0 8px 26px #0004,inset 0 1px #ffffff12;transition:bottom .3s ease}
+.lotus-lib-switch button{min-height:44px;min-width:0;font-size:clamp(10px,3.15vw,15px);font-weight:650;letter-spacing:-.025em;border-radius:16px}
+.lotus-lib-switch button[aria-pressed=true]{color:var(--base);background:var(--fg)}
+.lotus-window[data-phone] .home-v2 .ph-logo{margin:8px 0 6px}
+.lotus-window[data-phone] .ph-logo img{width:36px;height:36px;object-fit:cover;border-radius:11px;outline:0;box-shadow:none}
+[data-phone] .ph-profile .avatar-frame>span:first-child{border:0;background:var(--tile);border-radius:inherit}
+[data-phone] .ph-profile .avatar-frame img{display:block;object-fit:cover;scale:1.025}
+.lotus-window[data-phone] .home-v2 .hero-v2{display:flex;flex-direction:column;justify-content:center;align-items:stretch;min-height:0;padding:0 2px 6px;background:none;gap:12px}
+.lotus-window[data-phone] .home-v2 .hero-v2:before{display:none}
+.lotus-window[data-phone] .home-v2 .hero-v2>div:first-child{position:relative;inset:auto;z-index:0;height:clamp(162px,28dvh,315px);mask-image:none;overflow:hidden;background:none}
+.lotus-window[data-phone] .home-v2 .hero-v2 canvas{inset:0;width:100%;height:100%;transform:none}
+.lotus-window[data-phone] .home-v2 .hero-v2 h1.ph-wave-title{display:block;font-size:clamp(30px,8.7vw,50px);font-weight:900;line-height:1.03;letter-spacing:-.055em}
+.lotus-window[data-phone] .hero-v2 h1 span{color:var(--sub)}
+.lotus-window[data-phone] .home-v2 .hero-v2>div:nth-child(3){display:flex;flex-direction:row;align-items:center;gap:10px}
+.lotus-window[data-phone] .hero-v2 button.bg-white{aspect-ratio:auto;width:auto;height:48px;display:flex;gap:8px;padding:0 24px;font-size:15px;color:var(--base);background:var(--fg)}
+.lotus-window[data-phone] .hero-v2 button.bg-white svg{width:19px;height:19px}
+[data-phone] .hero-v2 button[data-wave-settings]{width:48px;height:48px;background:var(--tile);border-radius:50%}
+.lotus-window[data-phone] .ph-full{padding-top:max(12px,env(safe-area-inset-top))}
+[data-phone] .ph-full .lotus-art-button{display:grid;place-items:center;position:relative;width:100%;min-height:0;flex-shrink:1}
+[data-phone] .ph-full[data-style=vinyl] .lotus-art-button:after{content:'';position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:7%;aspect-ratio:1;border:2px solid #fff9;border-radius:50%;background:#151516}
+[data-phone] .ph-full[data-style=vinyl] img.ph-cover{border:5px solid #19191b;box-shadow:0 0 0 1px #ffffff30,0 12px 40px #0004}
+[data-phone] .ph-tools button,[data-phone] .ph-controls button{min-width:44px;min-height:44px}
+[data-phone] .ph-full .ph-controls{gap:2px;border-radius:24px}
+[data-phone] .ph-full .ph-lyrics button{transform-origin:left center;transition:opacity .45s,filter .45s,transform .52s cubic-bezier(.22,.74,.18,1)}
+[data-phone] .ph-full .ph-lyrics button[aria-current]{transform:scale(1.035)}
+[data-phone] .ph-full .ph-queue [aria-current]{background:rgb(var(--c-accent)/.12);border-radius:16px}
+[data-phone] .ph-profile .lotus-find{min-height:46px;margin:14px 0 0}
+[data-phone] .ph-profile .ph-item{min-height:50px}
+@keyframes lotus-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes lotus-art{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ .lotus-window[data-phone]:not([data-motion=none]) :is(.ph-profile,.home-v2,.library-screen,.ph-queue,.ph-lyrics,.ph-search,.ph-mini){animation:lotus-in .34s cubic-bezier(.22,.76,.22,1) both}
+ .lotus-window[data-phone]:not([data-motion=none]) :is(.lotus-art-button,.ph-group,.mix-art,.ph-sheet){animation:lotus-art .38s cubic-bezier(.22,.76,.22,1) both}
+ .lotus-window[data-phone]:not([data-motion=none]) .ph-profile section:nth-of-type(2){animation:lotus-in .42s .04s both}
+}
+@media(max-height:540px){.lotus-window[data-phone] .home-v2 .hero-v2>div:first-child{height:135px}.lotus-window[data-phone] .ph-full .lotus-art-button{width:42%;flex:none}}
+@media(prefers-reduced-motion:reduce){.lotus-window[data-phone] *{animation:none!important;transition:none!important}}

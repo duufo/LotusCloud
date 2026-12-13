@@ -676,8 +676,6 @@ button:active,
 .mini-inner>div:nth-child(3) { min-width:min(36vw,348px); }
 .mini-shell[data-layout=island],.mini-shell[data-layout=vinyl] { bottom:16px; width:min(94%,1150px); box-shadow:0 12px 36px #0005,inset 0 1px #ffffff18; }
 .mini-shell[data-layout=vinyl] {width:min(820px,94%);}
-.mini-shell[data-layout=vinyl] .mini-inner>div:last-child {min-width:116px;width:116px;}
-.mini-shell[data-layout=vinyl] .mini-inner>div:last-child>:nth-child(n+3):not(:last-child) {display:none;}
 .mini-shell[data-layout=vinyl] .cover-glow {
   border-radius:50%!important; width:calc(var(--mini-h) - 18px);height:calc(var(--mini-h) - 18px);border:6px solid #17171b;
   box-shadow:0 0 0 1px #ffffff30,0 6px 16px #0007;position:relative;

@@ -62,8 +62,8 @@ export function Sidebar({
     { key: 'search', label: t('nav.search'), icon: <SearchIcon size={21} />, action: onSearch },
     { key: 'library', label: t('nav.library'), icon: <LibraryIcon size={21} />, action: () => onView('library') },
     { key: 'stats', label:t('title.stats'), action:()=>onView('stats'), icon:
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <path d="M4 20v-6m5 6V5m6 15V9m5 11V3"/>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M4 18V11M10 18V4M16 18V8M22 18V2M3 22H22"/>
       </svg> },
   ];
 
@@ -79,10 +79,10 @@ export function Sidebar({
       <button
         onClick={() => onView('home')}
         className="group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime text-ink shadow-glow transition hover:scale-105"
-        aria-label="LotusCloud"
+        aria-label="Lotus"
       >
         <LotusIcon size={38} />
-        {tip('LotusCloud')}
+        {tip('Lotus')}
       </button>
 
       {/* Навигация строго по вертикальному центру панели. */}
