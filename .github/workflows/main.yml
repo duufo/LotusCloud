@@ -21,14 +21,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
       - name: Build mobile WebView
         run: |
           if [ ! -f package-lock.json ]; then npm install --package-lock-only --ignore-scripts; fi
           npm ci
           sed -i 's/com\.lotuscloud\.mobile/com.lotuscloud.app/g;s@com/lotuscloud/mobile/@com/lotuscloud/app/@g' capacitor.config.json native/*.java assemble.mjs
           sed -i '/^@import.*fonts.googleapis.com/d' ../src/index.css
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const html=fs.readFileSync('index.html','utf8');
+          const handler='<script>function report(e){var p=document.createElement("pre");p.style="position:fixed;inset:0;z-index:2147483647;background:#111;color:white;overflow:auto;white-space:pre-wrap;padding:36px 12px";p.textContent=String(e?.stack||e);document.body.appendChild(p)};window.onerror=(msg,url,line,col,e)=>report(e||msg);window.addEventListener("unhandledrejection",e=>report(e.reason))</script>';
+          fs.writeFileSync('index.html',html.replace('<script type="module"',handler+'<script type="module"'));
+          JS
           npm run build
       - name: Install native player and launcher icons
         run: |
@@ -50,7 +54,7 @@ jobs:
           ./gradlew assembleDebug
           mkdir -p ../../release
           cp app/build/outputs/apk/debug/app-debug.apk ../../release/LotusCloud.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify ../../release/LotusCloud.apk
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify ../../release/LotusCloud.apk
       - uses: actions/upload-artifact@v4
         with:
           name: LotusCloud
