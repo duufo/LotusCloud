@@ -1,0 +1,106 @@
+{
+  "name": "lotuscloud",
+  "version": "2.0.0",
+  "description": "LotusCloud — музыкальный стриминг-плеер для Windows",
+  "author": "LotusCloud",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main/index.js",
+  "scripts": {
+    "dev": "concurrently -k -n WEB,ELECTRON -c cyan,magenta \"npm:dev:web\" \"npm:dev:electron\"",
+    "dev:web": "vite --host 127.0.0.1",
+    "dev:electron": "wait-on http://127.0.0.1:5173 && electron .",
+    "compile": "npm run compile:electron && vite build",
+    "compile:electron": "tsc -p tsconfig.electron.json && node scripts/copy-assets.mjs",
+    "build": "npm run compile && electron-builder --win --x64",
+    "build:dir": "npm run compile && electron-builder --win --x64 --dir",
+    "test:search": "npm run compile:electron && node test-search.mjs",
+    "typecheck": "tsc -p tsconfig.renderer.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "npm run typecheck && npm run compile && node scripts/test-ui.cjs && node scripts/test-player.cjs && node scripts/test-local.mjs && node scripts/test-wave.mjs && node scripts/test-migration.mjs && node scripts/test-music.mjs",
+    "test:desktop": "electron scripts/test-desktop.cjs",
+    "build:local": "npm run compile && electron-builder --win --x64 --dir --config.electronDist=node_modules/electron/dist --config.win.signAndEditExecutable=false && node scripts/stamp.mjs release-wave/win-unpacked/LotusCloud.exe && powershell.exe -NoProfile -File scripts/build-local.ps1 -Output release-wave",
+    "android:apk": "npm --prefix mobile install && npm --prefix mobile run apk"
+  },
+  "dependencies": {
+    "electron-store": "^12.0.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.6",
+    "@types/react": "^19.1.13",
+    "@types/react-dom": "^19.1.9",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.4.21",
+    "concurrently": "^9.2.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.7",
+    "wait-on": "^9.0.0"
+  },
+  "build": {
+    "appId": "com.lotuscloud.desktop",
+    "productName": "LotusCloud",
+    "directories": {
+      "output": "release-wave",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerSidebar": "build/sidebar.bmp",
+      "uninstallerSidebar": "build/sidebar.bmp",
+      "installerLanguages": [
+        "ru_RU",
+        "en_US"
+      ],
+      "include": "build/installer.nsh",
+      "artifactName": "LotusCloud Setup ${version}.${ext}"
+    },
+    "asar": true,
+    "portable": {
+      "artifactName": "LotusCloud portable ${version}.${ext}"
+    }
+  }
+}

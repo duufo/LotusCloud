@@ -1,0 +1,42 @@
+package com.lotuscloud.mobile;
+import android.content.Intent;
+import android.os.Build;
+import com.getcapacitor.*;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import java.lang.ref.WeakReference;
+
+@CapacitorPlugin(name="LotusAudio")
+public class LotusAudio extends Plugin {
+    static WeakReference<LotusAudio> current = new WeakReference<>(null);
+    @Override public void load() { current = new WeakReference<>(this); }
+    static void send(String id, String event, long position, long duration) {
+        LotusAudio target=current.get();
+        if(target==null)return;
+        JSObject data=new JSObject();
+        data.put("id",id);data.put("event",event);
+        data.put("position",position);data.put("duration",duration);
+        target.notifyListeners("state",data);
+    }
+    @PluginMethod public void route(PluginCall call){
+        try {
+            okhttp3.OkHttpClient client=MusicNetwork.client(call);
+            if(!call.getBoolean("test",false)) MusicNetwork.active=client;
+            call.resolve();
+        }catch(Exception e){ call.reject("Некорректный адрес прокси",e); }
+    }
+    @PluginMethod public void request(PluginCall call){ MusicNetwork.request(call); }
+    @PluginMethod public void control(PluginCall call) {
+        String command=call.getString("command","");
+        Intent i=new Intent(getContext(),Playback.class).setAction(command);
+        for(String key:new String[]{"id","url","title","artist"})i.putExtra(key,call.getString(key,""));
+        i.putExtra("value",call.getData().optDouble("value",1d));
+        i.putExtra("hls",call.getData().optBoolean("hls",false));
+        i.putExtra("keep",call.getData().optBoolean("keep",true));
+        i.putExtra("normalize",call.getData().optBoolean("normalize",false));
+        try {
+            if(Build.VERSION.SDK_INT>=26 && command.equals("load"))getContext().startForegroundService(i);
+            else getContext().startService(i);
+            call.resolve();
+        } catch(Exception e){call.reject("Не удалось запустить звук",e);}
+    }
+}
