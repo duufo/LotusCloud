@@ -1,3 +1,4 @@
+import {Rail} from '../components/Rail';
 import type { Settings } from '../types';
 import { WaveVisualizer } from './WaveVisualizer';
 import { useState } from 'react';
@@ -68,13 +69,15 @@ export function MiniPlayer({
 
   return (
     <>
-      <div ref={shellRef} className="mini-shell fixed bottom-0 z-40" data-layout={settings.miniLayout??'classic'} data-playing={player.isPlaying}
+      <div ref={shellRef} data-fill={settings.miniFill} data-round={settings.miniRound} className="mini-shell fixed bottom-0 z-40" data-layout={settings.miniLayout??'classic'} data-playing={player.isPlaying}
         style={{
           '--mini-h': (settings.miniHeight ?? 96)+'px',
           '--mini-r': (settings.miniRadius ?? (settings.miniLayout==='classic'||!settings.miniLayout?0:36))+'px',
           '--mini-alpha': (settings.miniOpacity??86)/100,
           '--mini-glass':settings.miniBlur===false?'none':'blur(20px) saturate(160%)',
         } as React.CSSProperties}>
+        {settings.miniFill==='blur'&&<div className="dock-art"><TrackCover src={artwork} title={track.title} artist={track.artist} className="h-full w-full"/></div>}
+        {settings.miniProgress&&<div className="dock-fill" style={{clipPath:'inset(0 '+(100-player.progress*100)+'% 0 0)'}}/>}
         {settings.miniLayout==='studio' && <WaveVisualizer playing={player.isPlaying} getAnalyser={player.getAnalyser} height={settings.miniHeight??96} className="pointer-events-none absolute inset-0 w-full opacity-50"/>}
         <div className="mini-inner relative flex items-center gap-5 px-5">
           {/* Левая колонка: обложка, трек, артист, лайк */}
@@ -246,8 +249,7 @@ export function MiniPlayer({
                           {band.label}
                           <span className="font-pixel text-[8px] text-accent">{band.value > 0 ? '+' : ''}{band.value} дБ</span>
                         </span>
-                        <input
-                          type="range"
+                        <Rail
                           min={-12}
                           max={12}
                           step={1}
@@ -265,8 +267,7 @@ export function MiniPlayer({
             <button onClick={player.toggleMute} className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-dim transition hover:text-white" aria-label={player.muted ? t('common.unmute') : t('common.mute')}>
               {player.muted ? <VolumeMuteIcon size={18} /> : <VolumeIcon size={18} />}
             </button>
-            <input
-              type="range"
+            <Rail
               min={0}
               max={1}
               step={0.01}

@@ -1,3 +1,4 @@
+import {Rail} from '../components/Rail';
 import {ProxyPanel} from '../components/ProxyPanel';
 import { ProfileBadge } from '../components/ProfileBadge';
 import { Activity, TopTracks, TopArtists } from '../components/TopStats';
@@ -52,7 +53,7 @@ import {
   VolumeIcon,
 } from '../components/icons';
 
-type Category = 'proxy' | 'stats' | 'profile' | 'taste' | 'general' | 'audio' | 'storage' | 'appearance' | 'about';
+type Category = 'player' | 'mini' | 'custom' | 'proxy' | 'stats' | 'profile' | 'taste' | 'general' | 'audio' | 'storage' | 'appearance' | 'about';
 type AppearanceTab = 'view' | 'player' | 'mini' | 'custom';
 
 import { version as APP_VERSION } from '../../package.json';
@@ -93,7 +94,7 @@ function Slider({ label, value, display, min, max, step = 1, onChange }: {
         {label}
         <span className="font-pixel text-[9px] text-accent">{display}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="mt-2.5 w-full" />
+      <Rail min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="mt-2.5 w-full" />
     </label>
   );
 }
@@ -157,24 +158,6 @@ function Row({ icon, label, detail, active, onClick, right }: {
   );
 }
 
-function StorageCard({ label, detail, bytes, files, color, max }: { label: string; detail: string; bytes: number; files: number; color: string; max: number }) {
-  return (
-    <div className="rounded-2xl border border-white/[0.06] bg-panel2/50 p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[13px] font-bold text-white">{label}</p>
-          <p className="mt-0.5 text-[10px] text-dim">{detail}</p>
-        </div>
-        <span className="shrink-0 font-pixel text-[10px] text-white">{formatBytes(bytes)}</span>
-      </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(bytes > 0 ? 4 : 0, (bytes / Math.max(1, max)) * 100))}%`, background: color }} />
-      </div>
-      <p className="mt-1.5 text-[10px] text-dim">{files} файлов</p>
-    </div>
-  );
-}
-
 export function SettingsView({
   initialCategory="general",
   onClose,
@@ -202,7 +185,7 @@ export function SettingsView({
 }) {
   const { t } = useT();
   const [category, setCategory] = useState<Category>(initialCategory);
-  const [appearanceTab, setAppearanceTab] = useState<AppearanceTab>('view');
+  const appearanceTab:AppearanceTab = category==='player'||category==='mini'||category==='custom'?category:'view';
   const [nickname, setNickname] = useState(data.profile.nickname);
   const [confirmReset, setConfirmReset] = useState(false);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -326,6 +309,15 @@ export function SettingsView({
 
   const APP_FONTS: Array<{ key: FontFamily; label: string; family: string; group: 'system' | 'modern' | 'serif' | 'mono' }> = [
     { key: 'google', label: 'Стандартный', family: "'Google Sans Flex'", group: 'system' },
+    {key:'Verdana',label:'Verdana',family:"'Verdana'",group:'system'},
+    {key:'Tahoma',label:'Tahoma',family:"'Tahoma'",group:'system'},
+    {key:'Trebuchet MS',label:'Trebuchet MS',family:"'Trebuchet MS'",group:'modern'},
+    {key:'Georgia',label:'Georgia',family:"'Georgia'",group:'serif'},
+    {key:'Cambria',label:'Cambria',family:"'Cambria'",group:'serif'},
+    {key:'Consolas',label:'Consolas',family:"'Consolas'",group:'mono'},
+    {key:'Courier New',label:'Courier New',family:"'Courier New'",group:'mono'},
+    {key:'Calibri',label:'Calibri',family:"'Calibri'",group:'modern'},
+    {key:'Impact',label:'Impact',family:"'Impact'",group:'modern'},
     { key: 'segoe', label: 'Segoe UI', family: "'Segoe UI'", group: 'system' },
     { key: 'arial', label: 'Arial', family: 'Arial', group: 'system' },
     { key: 'inter', label: 'Inter', family: "'Inter'", group: 'modern' },
@@ -354,7 +346,12 @@ export function SettingsView({
         { key: 'storage', label: t('settings.cat.storage'), icon: <LibraryIcon size={17} /> },
       ],
     },
-    { title: 'Интерфейс', items: [{ key: 'appearance', label: settings.language === 'en' ? 'Appearance' : 'Вид', icon: <SunIcon size={17} /> }] },
+    {title:'Интерфейс',items:[
+      {key:'appearance',label:settings.language==='en'?'Appearance':'Вид',icon:<SunIcon size={17}/>},
+      {key:'player',label:'Плеер',icon:<DiscIcon size={17}/>},
+      {key:'mini',label:'Мини-плеер',icon:<LibraryIcon size={17}/>},
+      {key:'custom',label:'Кастом',icon:<ImageIcon size={17}/>},
+    ]},
     { title: t('settings.categories.info'), items: [{ key: 'about', label: t('settings.cat.about'), icon: <InfoIcon size={17} /> }] },
   ];
 
@@ -556,6 +553,12 @@ export function SettingsView({
 
     if (appearanceTab === 'player') return (
       <>
+<div className="deck-settings"><div className="deck-demo" data-mode={settings.deck}><i/><div><b/><b/><b/></div></div><SectionTitle>Стиль плеера</SectionTitle><Segmented<NonNullable<Settings["deck"]>> value={settings.deck??"normal"} options={[{"key":"normal","label":"Обычный"},{"key":"record","label":"Пластинка"},{"key":"big","label":"Большой"}]} onChange={v=>onChange({deck:v})}/>
+<SectionTitle>Выравнивание заголовка</SectionTitle><Segmented<NonNullable<Settings["titleAlign"]>> value={settings.titleAlign??"center"} options={[{"key":"center","label":"По центру"},{"key":"left","label":"Слева"},{"key":"right","label":"Справа"}]} onChange={v=>onChange({titleAlign:v})}/>
+<SectionTitle>Визуализатор</SectionTitle><Segmented<NonNullable<Settings["spectrum"]>> value={settings.spectrum??"bars"} options={[{"key":"bars","label":"Спектр"},{"key":"mirror","label":"Зеркало"},{"key":"dots","label":"Матрица"},{"key":"curve","label":"Контур"},{"key":"off","label":"Выключен"}]} onChange={v=>onChange({spectrum:v})}/>
+<SectionTitle>Громкость и ползунки настроек</SectionTitle><Segmented<NonNullable<Settings["rail"]>> value={settings.rail??"thin"} options={[{"key":"thin","label":"Тонкий"},{"key":"pill","label":"Капсула"},{"key":"steps","label":"Деления"}]} onChange={v=>onChange({rail:v})}/>
+<SectionTitle>Перемотка</SectionTitle><Segmented<NonNullable<Settings["progressStyle"]>> value={settings.progressStyle??"wave"} options={[{"key":"wave","label":"Волна"},{"key":"line","label":"Линия"},{"key":"dots","label":"Точки"},{"key":"neon","label":"Неон"},{"key":"segments","label":"Штрихи"},{"key":"slim","label":"Тонкий"}]} onChange={v=>onChange({progressStyle:v})}/></div>
+
         <SectionTitle>{t('settings.background')}</SectionTitle>
         <Segmented<BackgroundStyle>
           value={settings.background}
@@ -610,13 +613,15 @@ export function SettingsView({
 
     if (appearanceTab === 'mini') return (
       <>
+<div className="deck-settings"><SectionTitle>Фон мини-плеера</SectionTitle><Segmented<NonNullable<Settings["miniFill"]>> value={settings.miniFill??"theme"} options={[{"key":"theme","label":"Тема"},{"key":"empty","label":"Без фона"},{"key":"color","label":"Цвет обложки"},{"key":"blur","label":"Размытая обложка"}]} onChange={v=>onChange({miniFill:v})}/><Toggle label="Круглая обложка" checked={!!settings.miniRound} onChange={miniRound=>onChange({miniRound})}/><Toggle label="Прогресс фоном" checked={!!settings.miniProgress} onChange={miniProgress=>onChange({miniProgress})}/></div>
+
         <SectionTitle>Макет мини-плеера</SectionTitle>
         <div className="grid grid-cols-2 gap-2">
-          {(['classic','island','vinyl','studio'] as const).map((layout,i)=>
+          {(['classic','island','vinyl','studio','capsule'] as const).map((layout,i)=>
             <button key={layout} onClick={()=>onChange({miniLayout:layout})} aria-pressed={(settings.miniLayout??'classic')===layout}
               className="rounded-2xl border border-white/10 bg-page p-4 text-left text-xs font-bold aria-pressed:border-lime">
               <span className={'mini-preview '+layout}><i/><b/><i/></span>
-              {['Классика','Плавающий остров','Винил','Студия'][i]}
+              {['Классика','Плавающий остров','Винил','Студия','Капсула'][i]}
             </button>)}
         </div>
         <div className="mt-4 space-y-3">
@@ -631,6 +636,8 @@ export function SettingsView({
           {([
             { key: 'wave', label: 'Волна', hint: 'медленная плавная синусоида' },
             { key: 'line', label: 'Обычный', hint: 'классическая ровная линия' },
+            {key:'segments',label:'Штрихи',hint:'короткие сегменты'},
+            {key:'slim',label:'Тонкий',hint:'линия с маленькой точкой'},
             { key: 'neon', label:'Неоновый', hint:'светящаяся линия' },
             { key: 'dots', label: 'Точечный', hint: 'фирменный матричный ряд' },
           ] as Array<{ key: ProgressStyle; label: string; hint: string }>).map((option) => (
@@ -644,8 +651,8 @@ export function SettingsView({
             >
               <span className="mb-3 block h-3 w-full overflow-hidden rounded-full bg-white/10">
                 <span className="block h-full w-2/5 rounded-full" style={{ background: option.key === 'dots'
-                  ? 'repeating-linear-gradient(90deg, var(--lime) 0 3px, transparent 3px 7px)'
-                  : 'linear-gradient(90deg, var(--lime) 0 40%, transparent 40%)' }} />
+                  ? 'repeating-linear-gradient(90deg, white 0 3px, transparent 3px 7px)'
+                  : 'linear-gradient(90deg, white 0 40%, transparent 40%)' }} />
               </span>
               <span className="block text-[12px] font-bold text-white">{option.label}</span>
               <span className="mt-0.5 block text-[10px] text-dim">{option.hint}</span>
@@ -1084,36 +1091,26 @@ export function SettingsView({
       case 'proxy': return <ProxyPanel route={settings.proxy} onApply={proxy=>onChange({proxy})}/>;
       case 'storage': {
         const info = storageInfo;
-        const max = Math.max(1, info.cache.bytes, info.downloads.bytes, info.artwork.bytes, info.other.bytes);
+        const rows=[['Кэш треков',info.cache,'#fafafa'],['Скачанные треки',info.downloads,'#bdbdbf'],['Обложки',info.artwork,'#88888e'],['Прочее',info.other,'#54545a']] as const;
+        const total=rows.reduce((n,[,item])=>n+item.bytes,0);
+        let offset=0;
         return (
           <>
-            <SectionTitle>Занятое место</SectionTitle>
-            <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-white/[0.06] bg-panel2/50 p-5">
-              <div className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--lime) 0 ${Math.round((info.cache.bytes / max) * 280)}deg, rgba(255,255,255,0.12) 0 360deg)` }}>
-                <div className="flex h-[92px] w-[92px] flex-col items-center justify-center rounded-full bg-panel">
-                  <span className="font-pixel text-[15px] text-white">{(info.total / 1048576).toFixed(1)}</span>
-                  <span className="mt-1 text-[10px] text-dim">МБ занято</span>
-                </div>
+            <section className="disk-card">
+              <div className="disk-ring">
+                <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" stroke="#ffffff12"/>
+                {rows.map(([name,item,color])=>{
+                  const start=offset, size=item.bytes/Math.max(1,total)*100;
+                  offset+=size;
+                  return size>0?<circle key={name} pathLength="100" cx="50" cy="50" r="44" stroke={color} strokeDasharray={Math.max(.05,size-1)+' 100'} strokeDashoffset={-start}/>:null;
+                })}</svg>
+                <strong>{formatBytes(total)}</strong><small>Занято</small>
               </div>
-              <div className="min-w-[220px] flex-1 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[12px] font-bold text-white">Кэш аудиопотоков</span>
-                  <span className="font-pixel text-[10px] text-accent">{formatBytes(info.cache.bytes)}</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full bg-lime" style={{ width: `${Math.max(info.cache.bytes ? 4 : 0, (info.cache.bytes / max) * 100)}%` }} />
-                </div>
-                <p className="text-[10px] text-dim">{info.cache.files} файлов · папка кэша</p>
-              </div>
-            </div>
-
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              <StorageCard label="Скачанные треки" detail="Офлайн-медиатека" bytes={info.downloads.bytes} files={info.downloads.files} color="#8AB4FF" max={max} />
-              <StorageCard label="Обложки" detail="Картинки и данные приложения" bytes={info.artwork.bytes} files={info.artwork.files} color="#B69CFF" max={max} />
-              <StorageCard label="Прочее" detail="Настройки, логи, база данных" bytes={info.other.bytes} files={info.other.files} color="#7CF7D4" max={max} />
-              <StorageCard label="Всего" detail="Во всех папках userData" bytes={info.total} files={info.cache.files + info.downloads.files + info.artwork.files + info.other.files} color="#D4FF33" max={max} />
-            </div>
-
+              <div className="flex-1 space-y-4">{rows.map(([name,item,color])=><div key={name} title={item.files+' файлов'}>
+                <div className="flex justify-between gap-3"><b>{name}</b><span>{formatBytes(item.bytes)}</span></div>
+                <div className="mt-2 h-1 rounded-full bg-white/10"><div className="h-full rounded-full" style={{background:color,width:item.bytes/Math.max(total,1)*100+'%'}}/></div>
+              </div>)}</div>
+            </section>
             <SectionTitle>Действия</SectionTitle>
             <div className="flex flex-wrap gap-2">
               <button onClick={onClearCache} className="flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-[12px] font-bold text-dim transition hover:border-red-400/40 hover:text-red-400">
@@ -1134,32 +1131,7 @@ export function SettingsView({
         );
       }
 
-      case 'appearance':
-        return (
-          <>
-            <div className="mb-5 flex flex-wrap gap-2">
-              {([
-                { key: 'view', label: 'Вид' },
-                { key: 'player', label: 'Плеер' },
-                { key: 'mini', label: 'Мини плеер' },
-                { key: 'custom', label: 'Кастом' },
-              ] as Array<{ key: AppearanceTab; label: string }>).map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setAppearanceTab(tab.key)}
-                  className={cn(
-                    'rounded-pill px-4 py-1.5 text-[11px] font-bold transition',
-                    appearanceTab === tab.key ? 'bg-white text-ink' : 'border border-white/10 text-dim hover:text-white',
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-            {appearanceContent}
-          </>
-        );
-
+      case 'appearance': case 'player': case 'mini': case 'custom': return appearanceContent;
       case 'about':
         return (
           <>

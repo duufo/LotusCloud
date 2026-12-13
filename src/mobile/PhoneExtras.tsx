@@ -24,7 +24,7 @@ export function PhoneGallery({s,update}:Props){
  function save(){
    const key=name.trim();if(!key)return;
    const preset:Partial<Settings>={};
-   for(const k of ['backgroundImage','phoneImage','customCover','customSliderThumb','customCoverEnabled','customSliderThumbEnabled','background','phoneStyle','phoneBackground','phonePalette','colorPreset','theme','accentColor','particleEffect'] as const)Object.assign(preset,{[k]:s[k]});
+   for(const k of ['backgroundImage','phoneImage','customCover','customSliderThumb','customCoverEnabled','customSliderThumbEnabled','background','phoneStyle','phoneBackground','phonePalette','colorPreset','theme','accentColor','particleEffect','miniFill','miniRound','miniProgress','miniLayout','miniHeight','miniRadius','phoneTitle','phonePlay','phoneQueue','progressStyle','rail','glow','glowSource','glowIntensity','glowColor','phoneTabs','fontSize','fontFamily','customFont','showPlatforms','showSmallCover'] as const)Object.assign(preset,{[k]:s[k]});
    update({phonePresets:{...presets,[key]:preset}});set('');
  }
  return <>

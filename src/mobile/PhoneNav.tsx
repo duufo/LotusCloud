@@ -13,7 +13,7 @@ export function PhoneNav({view,go}:{view:View;go:(v:View)=>void}){
     <path d={d} fill={active?'currentColor':'none'} fillRule="evenodd"/>
     {id==='home'&&<path d="M9 17.5H15" stroke={active?'var(--tile)':'currentColor'}/>}
     {id==='library'&&active&&<path d="M2 10H22" stroke="var(--tile)"/>}
-   </svg>
+   </svg><small>{label}</small>
   </button>
  })}</nav>;
 }

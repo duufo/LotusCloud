@@ -1,3 +1,4 @@
+import {Rail} from '../components/Rail';
 import {WaveVisualizer} from './WaveVisualizer';
 import { useEffect, useRef } from 'react';
 import { Equalizer } from './Equalizer';
@@ -32,6 +33,7 @@ import { ArtistAvatar } from './ArtistAvatar';
 export type PlayerAction = 'hide' | 'download' | 'playlist' | 'share' | 'source' | 'like' | 'lyrics' | 'wave';
 
 export function FullPlayer({
+  settings,
   player,
   liked,
   likedIds,
@@ -39,6 +41,7 @@ export function FullPlayer({
   onAction,
   customCover = '',
 }: {
+  settings: import('../types').Settings;
   player: PlayerApi;
   liked: boolean;
   likedIds: string[];
@@ -66,7 +69,7 @@ export function FullPlayer({
 
   const sourceLabel = player.via || SOURCE_META[track.source].label;
   const total=player.duration || track.duration;
-  return <div className="now-view">
+  return <div className="now-view" data-deck={settings.deck} data-playing={player.isPlaying} data-align={settings.titleAlign}>
     <div className="now-top">
       <div className="now-art">
         <TrackCover src={customCover||track.artwork} artist={track.artist} title={track.title} className="h-full w-full"/>
@@ -90,10 +93,10 @@ export function FullPlayer({
         </div>
         <div>
           <WaveVisualizer playing={player.isPlaying} getAnalyser={player.getAnalyser} height={48} className="w-full"/>
-          <WaveProgress key={track.id} playing={player.isPlaying} progress={player.progress} onSeek={player.seek}/>
+          <WaveProgress variant={settings.progressStyle} key={track.id} playing={player.isPlaying} progress={player.progress} onSeek={player.seek}/>
           <div className="flex justify-between font-pixel text-[9px] text-dim"><span>{formatTime(player.currentTime)}</span><span>{formatTime(total)}</span></div>
         </div>
-        <div className="transport-v2">
+        <div className="deck-controls"><div className="transport-v2">
           <button
             onClick={player.toggleShuffle}
             className={cn('flex h-10 w-10 items-center justify-center rounded-full transition', player.shuffle ? 'text-accent' : 'text-dim hover:text-white')}
@@ -129,15 +132,15 @@ export function FullPlayer({
         </div>
         <div className="volume-v2">
           <button aria-label={t('common.volume')} onClick={player.toggleMute}>{player.muted?<VolumeMuteIcon size={17}/>:<VolumeIcon size={17}/>}</button>
-          <input type="range" min={0} max={1} step={.01} aria-label={t('common.volume')} value={player.muted?0:player.volume} onChange={e=>player.setVolume(Number(e.target.value))}/>
+          <Rail min={0} max={1} step={.01} aria-label={t('common.volume')} value={player.muted?0:player.volume} onChange={e=>player.setVolume(Number(e.target.value))}/>
           {([
             ['wave','Моя волна',SparklesIcon],['lyrics',t('common.lyrics'),MicIcon],['download',t('common.download'),DownloadIcon],
             ['hide','Не рекомендовать',MinusIcon],['share',t('common.share'),ShareIcon],['source',t('common.source'),SourceIcon],
           ] as const).map(([action,label,Icon])=><button key={action} aria-label={label} title={label} onClick={()=>onAction(action,track)}><Icon size={17}/></button>)}
         </div>
       </div>
-    </div>
-    <div className="now-queue">
+    </div></div>
+    <div className="now-queue"><h2 className="px-3 py-2 text-sm font-bold">{t('common.queue')}</h2>
       {player.queue.map((item,index)=>{
         const active=index===player.index;
         const heart=likedIds.includes(item.id);

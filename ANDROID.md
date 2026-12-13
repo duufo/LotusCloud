@@ -11,7 +11,7 @@
 
 Если автоматическое получение инструментов недоступно, установите [JDK 21](https://adoptium.net/temurin/releases/?version=21) и [Android Studio](https://developer.android.com/studio). В SDK Manager установите Android SDK Platform 35, Android SDK Build-Tools 35.0.0, Platform-Tools и Command-line Tools. Укажите JAVA_HOME и ANDROID_HOME и повторите запуск. Для зависимостей потребуются доступ к npm, Gradle, Google Maven и Maven Central. Для Linux с установленными SDK и JDK выполните `node mobile/bootstrap.mjs`.
 
-При push и pull request в GitHub Actions процесс Build debug APK загружает app-debug.apk в артефакты. Для ручного запуска в GitHub Actions предусмотрен процесс LotusCloud Android. Публикация и отправка проекта автоматически не выполняются. Сборка assembleDebug подписана отладочным ключом машины. Для обновлений поверх ранее установленной версии нужен тот же ключ. Временные среды CI могут создавать разные ключи.
+При push и pull request в GitHub Actions процесс Build debug APK загружает LotusCloud.apk в артефакты. Для ручного запуска в GitHub Actions предусмотрен процесс LotusCloud Android. Публикация и отправка проекта автоматически не выполняются. Сборка assembleDebug подписана отладочным ключом машины. Для обновлений поверх ранее установленной версии нужен тот же ключ. Временные среды CI могут создавать разные ключи.
 
 ## Использование
 

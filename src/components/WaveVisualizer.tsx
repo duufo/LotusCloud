@@ -34,7 +34,10 @@ export function WaveVisualizer({playing,getAnalyser,height,className=''}:Props){
    const hz=node?node.context.sampleRate/node.fftSize:1;
    const edge=(i:number)=>Math.max(1,Math.floor(42*Math.pow(340,i/count)/hz));
    c.clearRect(0,0,width,height);
-   c.fillStyle=getComputedStyle(canvas!).color;
+   const mode=canvas!.closest<HTMLElement>('.lotus-window')?.dataset.spectrum;
+   if(mode==='off')return;
+   c.fillStyle=c.strokeStyle='#fafafa';
+   if(mode==='curve'){c.beginPath();c.globalAlpha=.9;c.lineWidth=2;c.lineJoin='round'}
    for(let i=0;i<count;i++){
     let power=0;
     const start=edge(i),stop=Math.min(bins.length,Math.max(start+1,edge(i+1)));
@@ -44,6 +47,15 @@ export function WaveVisualizer({playing,getAnalyser,height,className=''}:Props){
     levels[i]+=(target-levels[i])*(1-Math.exp(-dt*(target>levels[i]?38:9)));
     peaks[i]=Math.max(levels[i],peaks[i]-dt*.62);
     const x=(i+.18)*step, h=2+levels[i]*(height-9);
+    if(mode==='curve'){
+     c.lineTo(x,height-h-2);if(i===count-1)c.stroke();continue;
+    }
+    if(mode==='mirror'){
+     c.globalAlpha=.85;c.beginPath();c.roundRect(x,(height-h)/2,w,h,w/2);c.fill();continue;
+    }
+    if(mode==='dots'){
+     c.globalAlpha=.85;for(let j=0;j<h;j+=5){c.beginPath();c.arc(x+w/2,height-3-j,Math.min(w/2,1.8),0,2*Math.PI);c.fill()}continue;
+    }
     c.globalAlpha=.25+.7*levels[i];
     c.beginPath();c.roundRect(x,height-h-2,w,h,Math.min(3,w/2));c.fill();
     if(peaks[i]>.06){
@@ -56,5 +68,5 @@ export function WaveVisualizer({playing,getAnalyser,height,className=''}:Props){
   if(playing)frame=requestAnimationFrame(draw);
   return ()=>{observer.disconnect();cancelAnimationFrame(frame)};
  },[playing,getAnalyser,height]);
- return <canvas aria-hidden="true" ref={ref} className={'spectrum text-accent '+className} style={{height}}/>;
+ return <canvas aria-hidden="true" ref={ref} className={'spectrum '+className} style={{height}}/>;
 }

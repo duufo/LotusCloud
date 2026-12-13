@@ -1,5 +1,7 @@
 import {App} from '@capacitor/app';
 import {registerPlugin,type PluginListenerHandle} from '@capacitor/core';
+import '@fontsource-variable/inter';
+import './redesign.css';
 import '@fontsource/press-start-2p/latin-400.css';
 import {platformBridge,playbackOptions} from './platformBridge';
 import type {Track} from '../src/types';
@@ -47,4 +49,4 @@ void service.addListener('state',state=>{
  if(['pause','ended','error'].includes(state.event))audio.paused=true;
  audio.dispatchEvent(new Event(state.event));
 });
-void import('../src/main');
+void import('../src/main').catch(window.lotusError);

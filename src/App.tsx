@@ -337,7 +337,7 @@ export default function App() {
 
   const artworkColor = useArtworkColor(
     (settings.customCoverEnabled&&settings.customCover)||player.current?.artwork,
-    (settings.glow&&settings.glowSource==='artwork') || settings.colorPreset === 'track' || (!isLight && settings.background === 'dynamic'),
+    settings.phoneBackground==='color' || settings.miniFill==='color' || (settings.glow&&settings.glowSource==='artwork') || settings.colorPreset === 'track' || (!isLight && settings.background === 'dynamic'),
   );
 
   const dataRef = useRef<AppData | null>(data);
@@ -470,6 +470,15 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement;
     const families: Record<string, string> = {
+      'Verdana': "'Verdana'",
+      'Tahoma': "'Tahoma'",
+      'Trebuchet MS': "'Trebuchet MS'",
+      'Georgia': "'Georgia'",
+      'Cambria': "'Cambria'",
+      'Consolas': "'Consolas'",
+      'Courier New': "'Courier New'",
+      'Calibri': "'Calibri'",
+      'Impact': "'Impact'",
       google: "'Google Sans Flex'",
       inter: "'Inter'",
       roboto: "'Roboto'",
@@ -532,7 +541,7 @@ export default function App() {
         setData(value);
         loaded.current = true;
       })
-      .catch(() => setLoadError(true));
+      .catch(error => {setLoadError(true); window.lotusError?.(error)});
     void window.api.getCacheInfo().then(setCacheInfo).catch(() => {});
     void refreshStorage();
     const unsubscribeToast = window.api.onToast((message) => notify(message.text, message.type));
@@ -977,14 +986,17 @@ export default function App() {
     ? 'rgb('+ensureAccentContrast(...parseRgbTriplet(artworkColor)).join(' ')+')'
     : settings.glowSource==='custom'&&settings.glowColor?settings.glowColor:'var(--lime)';
   const rootStyle = {
+    '--mobile-height':Math.min(86,settings.miniHeight??68)+'px',
+    ...(phone&&{fontFamily:settings.fontFamily==='inter'?"'Inter Variable'":settings.fontFamily==='serif'?'serif':settings.fontFamily==='mono'?'monospace':settings.fontFamily==='roboto'?'sans-serif':'var(--app-font)'}),
     '--glow-color':glowColor,
+    '--art-rgb':artworkColor||'50,50,54',
     '--dock-height': (player.current && view!=='player' ? settings.miniHeight??96 : 0)+'px',
     '--border-tint': settings.borderTint || 'rgb(var(--c-white) / .075)',
     '--row-gap': settings.density === 'compact'?'3px':settings.density === 'airy'?'14px':'8px', '--glow': settings.glow ? settings.glowIntensity : 0 } as React.CSSProperties;
 
   return (
     <I18nContext.Provider value={{ lang, t }}>
-      <div data-phone={phone?"true":undefined} data-tabs={settings.phoneTabs} data-platforms={settings.showPlatforms?"yes":"no"} className="lotus-window relative h-screen w-screen overflow-hidden bg-page text-white" style={rootStyle} data-motion={settings.animations}>
+      <div data-spectrum={settings.spectrum} data-rail={settings.rail} data-phone={phone?"true":undefined} data-tabs={settings.phoneTabs} data-platforms={settings.showPlatforms?"yes":"no"} className="lotus-window relative h-screen w-screen overflow-hidden bg-page text-white" style={rootStyle} data-motion={settings.animations}>
         <dialog ref={drawer} aria-label={t('settings.title')} className="settings-drawer bg-page text-white"
           onTransitionEnd={event => {
             if (event.target === event.currentTarget && !event.currentTarget.open) setSettingsMounted(false);
@@ -1009,7 +1021,7 @@ export default function App() {
         </dialog>
         <div className="lotus-stage relative flex h-full w-full overflow-hidden bg-page">
         {settings.customCss ? <style>{settings.customCss}</style> : null}
-        {!isLight && settings.background === 'image' && settings.backgroundImage && (
+        {(phone||!isLight) && settings.background === 'image' && settings.backgroundImage && (
           <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
             <img
               src={settings.backgroundImage}
@@ -1045,7 +1057,7 @@ export default function App() {
           {!phone&&<TopBar title=""/>}
           {phone&&view==='stats'&&<button className="ph-item" onClick={()=>setView('profile')}><PhoneIcons.ChevronLeftIcon/>Профиль</button>}
           <div key={page} hidden={view==='player'} className={`relative min-h-0 flex-1 ${animationClass}`}>{content}</div>
-          {view==='player' && <div className={`relative min-h-0 flex-1 ${animationClass}`}><FullPlayer player={player} liked={player.current ? data.likedIds.includes(player.current.id) : false} customCover={customCover} likedIds={data.likedIds} onCollapse={() => setView(player.current ? previousView.current : "library")} onAction={handlePlayerAction} /></div>}
+          {view==='player' && <div className={`relative min-h-0 flex-1 ${animationClass}`}><FullPlayer settings={settings} player={player} liked={player.current ? data.likedIds.includes(player.current.id) : false} customCover={customCover} likedIds={data.likedIds} onCollapse={() => setView(player.current ? previousView.current : "library")} onAction={handlePlayerAction} /></div>}
         </main>
 
         <Snowfall

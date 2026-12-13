@@ -7,6 +7,17 @@ export function ProxyPanel({route,onApply}:{route?:MusicRoute;onApply:(value:Mus
  const [message,report]=useState('');
  const [busy,wait]=useState(false);
  const [tests,show]=useState<{host:string;ms:number;status:number}[]>([]);
+ const [service,setService]=useState('');
+ async function checkService(start:boolean){
+  if(!window.api.zapret)return;
+  wait(true);
+  try{
+   const status=await window.api.zapret(start);
+   setService(status);
+   if(status==='Служба запущена')await run(true);
+  }catch{setService('Не удалось проверить службу')}
+  finally{wait(false)}
+ }
  const manual=draft.mode==='http'||draft.mode==='socks5';
  const change=(patch:Partial<MusicRoute>)=>{set({...draft,...patch});show([]);report('')};
  async function run(test:boolean){
@@ -24,6 +35,13 @@ export function ProxyPanel({route,onApply}:{route?:MusicRoute;onApply:(value:Mus
   <p>Подключение для поиска и музыки</p>
   {([['system','Как в системе','Использовать системные настройки'],['direct','Без прокси','Прямое соединение'],['http','HTTP','Прокси с поддержкой HTTPS CONNECT'],['socks5','SOCKS5','Сервер без авторизации']] as const).map(([mode,name,hint])=>
    <button type="button" key={mode} onClick={()=>change({mode})} aria-pressed={draft.mode===mode}><GlobeIcon size={20}/><span>{name}<small>{hint}</small></span>{draft.mode===mode&&<CheckIcon size={18}/>}</button>)}
+  {typeof window!=="undefined"&&window.api?.zapret&&<section className="my-4 rounded-2xl bg-white/5 p-4 text-xs">
+    <strong>Zapret · Windows</strong>
+    <p className="my-2 text-dim">Использует установленную службу Flowseal. Запуск влияет на всю систему. Доступ к Spotify зависит от настроенного списка доменов и сети.</p>
+    <button className="rounded-full bg-white/10 px-4 py-2" onClick={()=>void checkService(false)}>Проверить службу</button>
+    {service==='Служба остановлена'&&<button className="ml-2 rounded-full bg-white/10 px-4 py-2" onClick={()=>void checkService(true)}>Запустить службу</button>}
+    <p role="status">{service}</p>
+  </section>}
   {manual&&<div className="route-fields"><label>Адрес<input placeholder="proxy.example.org" autoComplete="off" value={draft.host} onChange={e=>change({host:e.target.value.trim()})}/></label>
   <label>Порт<input type="number" min={1} max={65535} value={draft.port||''} onChange={e=>change({port:Number(e.target.value)})}/></label></div>}
   {manual&&<p>Укажите свой сервер без логина и пароля. Смена подключения может прервать текущий поток.</p>}

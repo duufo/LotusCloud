@@ -1,3 +1,4 @@
+import {Rail} from '../components/Rail';
 import { WaveProgress } from './WaveProgress';
 import { useState } from 'react';
 import type { Track } from '../types';
@@ -134,8 +135,7 @@ export function QueueModal({
               <button onClick={player.toggleMute} className="shrink-0 text-dim transition hover:text-white" aria-label={player.muted ? t('common.unmute') : t('common.mute')}>
                 {player.muted ? <VolumeMuteIcon size={17} /> : <VolumeIcon size={17} />}
               </button>
-              <input
-                type="range"
+              <Rail
                 min={0}
                 max={1}
                 step={0.01}

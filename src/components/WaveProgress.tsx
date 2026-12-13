@@ -44,8 +44,8 @@ export function WaveProgress({
     let height = 0;
     let frame = 0;
     let phase = 0, amplitude = 0, last = performance.now();
-    let frameCount = 0;
-    let accent = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim();
+
+    const accent='#fafafa';
 
     const resize = () => {
       width = canvas.clientWidth;
@@ -86,10 +86,8 @@ export function WaveProgress({
       last = now;
       amplitude += ((playingRef.current ? 3.8 : 0) - amplitude) * (1 - Math.exp(-16 * dt));
       if (playingRef.current) phase += dt * 3.3;
-      frameCount += 1;
-      if (frameCount % 5 === 1) {
-        accent = getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || accent;
-      }
+
+
       const target = dragRef.current ?? progressRef.current;
       if (dragRef.current !== null || Math.abs(target - displayRef.current) > .05) displayRef.current = target;
       else displayRef.current += (target - displayRef.current) * (1 - Math.exp(-17 * dt));
@@ -100,6 +98,14 @@ export function WaveProgress({
       context.clearRect(0, 0, width, height);
       const mode = variantRef.current;
 
+      if(mode==='segments'){
+        context.shadowBlur=0;
+        for(let i=0;i<width;i+=12){
+          context.fillStyle=i<x?accent:'rgba(255,255,255,.25)';
+          context.beginPath();context.roundRect(i,middle-2,Math.min(9,width-i),4,2);context.fill();
+        }
+        frame=requestAnimationFrame(draw);return;
+      }
       if (mode === 'dots') {
         drawDots(ratio);
         frame = requestAnimationFrame(draw);
@@ -109,7 +115,7 @@ export function WaveProgress({
       context.shadowBlur = 0;
       // оставшаяся часть
       context.strokeStyle = 'rgba(140, 150, 180, 0.42)';
-      context.lineWidth = 3;
+      context.lineWidth = mode==='slim'?1.5:3;
       context.lineCap = 'round';
       context.beginPath();
       context.moveTo(Math.min(width, x + 5), middle);
@@ -119,7 +125,7 @@ export function WaveProgress({
       if (mode === 'neon') { context.shadowColor = accent; context.shadowBlur = 9; }
       // пройденная часть
       context.strokeStyle = accent;
-      context.lineWidth = 3.2;
+      context.lineWidth = mode==='slim'?1.5:3.2;
       context.beginPath();
       if (mode === 'wave') {
         for (let px = 0; px <= x; px += 1.5) {
@@ -136,7 +142,7 @@ export function WaveProgress({
 
       context.fillStyle = accent;
       context.beginPath();
-      context.arc(Math.max(6, Math.min(width - 6, x)), middle, 6, 0, Math.PI * 2);
+      context.arc(Math.max(6, Math.min(width - 6, x)), middle, mode==="slim"?3:6, 0, Math.PI * 2);
       context.fill();
 
       frame = requestAnimationFrame(draw);

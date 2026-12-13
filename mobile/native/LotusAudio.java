@@ -1,4 +1,4 @@
-package com.lotuscloud.mobile;
+package com.lotuscloud.app;
 import android.content.Intent;
 import android.os.Build;
 import com.getcapacitor.*;

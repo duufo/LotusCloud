@@ -1,3 +1,4 @@
+import {Rail} from '../components/Rail';
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '../i18n';
 import { cn } from '../utils';
@@ -110,7 +111,7 @@ export function AccentPicker({ value, onChange }: { value: string; onChange: (he
             {t('settings.accentLightness')}
             <span className="font-pixel text-[9px] text-accent">{Math.round(hsl.l * 100)}%</span>
           </span>
-          <input type="range" min={0.25} max={0.75} step={0.01} value={hsl.l} onChange={(event) => apply({ l: Number(event.target.value) })} className="mt-2 w-full" />
+          <Rail min={0.25} max={0.75} step={0.01} value={hsl.l} onChange={(event) => apply({ l: Number(event.target.value) })} className="mt-2 w-full" />
         </label>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((preset) => (

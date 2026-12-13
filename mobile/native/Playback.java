@@ -1,4 +1,4 @@
-package com.lotuscloud.mobile;
+package com.lotuscloud.app;
 
 import android.app.*;
 import android.content.*;

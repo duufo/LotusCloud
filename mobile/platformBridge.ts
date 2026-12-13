@@ -9,16 +9,24 @@ import {fetchJson} from './generated/utils';
 import {applyRoute,testRoute} from './http';
 import {search,resolve,importLink,configureCatalog,sameRecording} from './catalog';
 
-const database=new Promise<IDBDatabase>((ok,fail)=>{
+let database:Promise<IDBDatabase>|undefined;
+function openLibrary(){
+ return database??=new Promise<IDBDatabase>((ok,fail)=>{
  const req=indexedDB.open('LotusCloud',1);
  req.onupgradeneeded=()=>req.result.createObjectStore('library');
  req.onsuccess=()=>ok(req.result);
  req.onerror=()=>fail(req.error);
-});
+ req.onblocked=()=>fail(Error('Открытие медиатеки заблокировано'));
+ });
+}
 async function snapshot(data?:AppData){
- const db=await database;
+ if(!window.indexedDB){
+  if(data)localStorage.setItem('lotus.library',JSON.stringify(data));
+  return data??JSON.parse(localStorage.getItem('lotus.library')||'null') as AppData|undefined;
+ }
+ const db=await openLibrary();
  return new Promise<AppData|undefined>((ok,fail)=>{
-  const tx=db.transaction('library',data?'readwrite':'readonly',{durability:'strict'});
+  const tx=db.transaction('library',data?'readwrite':'readonly');
   const store=tx.objectStore('library');
   const op=data?store.put(data,'current'):store.get('current');
   tx.oncomplete=()=>ok(data||op.result);
@@ -47,7 +55,7 @@ async function readData(){
   try{startup=JSON.parse(settings.value||'{}')}catch{ /* Keep the default theme if preferences were interrupted. */ }
   return {...defaultData,settings:{...defaultData.settings,...startup}};
  }
- return {...defaultData,...saved,profile:{...defaultData.profile,...saved.profile,role:'developer' as const},
+ return {...defaultData,...saved,profile:{...defaultData.profile,...saved.profile,role:'user' as const},
   settings:{...defaultData.settings,...saved.settings},stats:{...defaultData.stats,...saved.stats}};
 }
 let pending=Promise.resolve();

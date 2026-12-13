@@ -8,10 +8,10 @@ export type BackgroundStyle = 'classic' | 'oled' | 'dynamic' | 'image';
 export type Animations = 'fade' | 'slide' | 'none';
 export type AudioQuality = 'low' | 'medium' | 'high';
 export type ColorPreset = 'track' | 'neutral' | 'amoled' | 'crimson' | 'lime' | 'custom';
-export type FontFamily = 'google' | 'inter' | 'roboto' | 'mono' | 'serif' | 'arial' | 'segoe' | 'custom';
+export type FontFamily = 'Verdana' | 'Tahoma' | 'Trebuchet MS' | 'Georgia' | 'Cambria' | 'Consolas' | 'Courier New' | 'Calibri' | 'Impact' | 'google' | 'inter' | 'roboto' | 'mono' | 'serif' | 'arial' | 'segoe' | 'custom';
 export type FontWeight = 'auto' | '400' | '500' | '600' | '700';
 export type CornerRadius = 'none' | 'small' | 'medium' | 'large';
-export type ProgressStyle = 'wave' | 'line' | 'dots' | 'neon';
+export type ProgressStyle = 'wave' | 'line' | 'dots' | 'segments' | 'slim' | 'neon';
 export type PlaylistInsert = 'start' | 'end';
 export type ResourceSaving = 'off' | 'minimized' | 'background';
 export type SurfaceStyle = 'solid' | 'glass';
@@ -21,6 +21,13 @@ export type EqPreset = 'flat' | 'bass' | 'vocal' | 'night' | 'custom';
 
 export type MusicRoute={mode:'system'|'direct'|'http'|'socks5';host:string;port:number};
 export interface Settings {
+  deck?:'normal'|'record'|'big';
+  titleAlign?:'left'|'center'|'right';
+  spectrum?:'bars'|'mirror'|'dots'|'curve'|'off';
+  miniFill?:'theme'|'empty'|'color'|'blur';
+  miniRound?:boolean;
+  miniProgress?:boolean;
+  rail?:'thin'|'pill'|'steps';
   proxy?:MusicRoute;
   glowSource?:'accent'|'artwork'|'custom';
   glowColor?:string;
@@ -41,7 +48,7 @@ export interface Settings {
   phoneTitle?: 'left'|'center';
   phonePlay?: 'circle'|'plain';
   phoneQueue?: 'compact'|'normal';
-  miniLayout?: 'classic' | 'island' | 'vinyl' | 'studio';
+  miniLayout?: 'classic' | 'island' | 'vinyl' | 'studio' | 'capsule';
   miniHeight?: number;
   miniRadius?: number;
   miniOpacity?: number;
@@ -251,6 +258,7 @@ export interface SimilarArtists {
 }
 
 export interface VibeApi {
+  zapret?:(start:boolean)=>Promise<string>;
   applyRoute?:(route:MusicRoute)=>Promise<void>;
   testRoute?:(route:MusicRoute)=>Promise<{host:string;ms:number;status:number}[]>;
   importAudio?(file:File):Promise<Track>;

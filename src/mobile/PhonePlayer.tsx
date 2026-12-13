@@ -1,3 +1,4 @@
+import {WaveProgress} from '../components/WaveProgress';
 import {Snowfall} from '../components/Snowfall';
 import {useEffect,useRef,useState} from 'react';
 import {parseLrc,findActiveLine} from '../components/LyricsModal';
@@ -47,9 +48,9 @@ export function PhonePlayer({player:p,liked,settings:s,action}:Props){
  const heart=<button aria-label="Любимые" aria-pressed={liked} onClick={()=>action('like',t)}><HeartIcon filled={liked} size={22}/></button>;
  const small=<TrackCover src={cover} className="h-10 w-10 shrink-0 rounded-xl"/>;
  return <>
- {mode==='mini'?<div {...swipe} className="ph-mini" data-layout={s.miniLayout}>
- <button aria-label="Развернуть плеер" onClick={()=>set('art')}>{small}{label}</button><time>{formatTime(p.currentTime)}</time>{heart}{play}{more}<i style={{width:p.progress*100+'%'}}/></div>:
- <section {...swipe} className="ph-full" data-mode={mode} data-style={s.phoneStyle} data-background={s.phoneBackground||'tint'} data-title={s.phoneTitle} data-play={s.phonePlay}>
+ {mode==='mini'?<div {...swipe} className="ph-mini" data-running={p.isPlaying} data-round={s.miniRound} data-fill={s.miniFill} style={{height:Math.min(86,s.miniHeight??68),borderRadius:s.miniRadius}} data-layout={s.miniLayout}>
+ <button aria-label="Развернуть плеер" onClick={()=>set('art')}>{small}{label}</button>{s.miniFill==='blur'&&cover&&<img className="mini-mist" src={cover} alt=""/>}{s.miniProgress&&<em style={{width:p.progress*100+'%'}}/>}<time>{formatTime(p.currentTime)}</time>{heart}{play}{more}<i style={{width:p.progress*100+'%'}}/></div>:
+ <section {...swipe} className="ph-full" data-mode={mode} data-running={p.isPlaying} data-style={s.phoneStyle} data-background={s.phoneBackground||'tint'} data-title={s.phoneTitle} data-play={s.phonePlay}>
  {s.particleEffect!=='off'&&s.animations!=='none'&&<Snowfall effect={s.particleEffect} density={s.particleDensity} speed={s.particleSpeed}/>}
  <img src={s.phoneImage||cover||undefined} alt="" className="ph-blur"/>
  <header><button aria-label="Свернуть" onClick={()=>set('mini')}><ChevronDownIcon size={24}/></button>
@@ -61,13 +62,13 @@ export function PhonePlayer({player:p,liked,settings:s,action}:Props){
  <button key={i} ref={i===index?active:null} aria-current={i===index?'true':undefined} onClick={()=>duration&&p.seek(line.time/duration)}>{line.text}</button>):<p>{current.plain}</p>}</div>:
  <div className="ph-art"><TrackCover src={cover} title={t.title} artist={t.artist} className="ph-cover"/>{label}{mode==='lyrics'&&<small>Текст пока недоступен</small>}</div>}
  <footer><div className="ph-tools">{heart}<button aria-label="Караоке" aria-pressed={mode==='lyrics'} onClick={()=>set(mode==='lyrics'?'art':'lyrics')}><MicIcon size={20}/></button><button aria-label="Очередь" aria-pressed={mode==='queue'} onClick={()=>set(mode==='queue'?'art':'queue')}><QueueIcon size={21}/></button></div>
- <input data-progress={s.progressStyle} style={{backgroundSize:(p.progress*100)+'% 100%'}} type="range" min="0" max="1" step=".001" value={p.progress} aria-label="Перемотка" onChange={e=>p.seek(+e.target.value)}/>
+ {!s.customSliderThumbEnabled?<WaveProgress progress={p.progress} playing={p.isPlaying} onSeek={p.seek} variant={s.progressStyle}/>:<input data-progress={s.progressStyle} style={{backgroundSize:(p.progress*100)+'% 100%'}} type="range" min="0" max="1" step=".001" value={p.progress} aria-label="Перемотка" onChange={e=>p.seek(+e.target.value)}/>}
  <div className="ph-times"><time>{formatTime(p.currentTime)}</time><time>{formatTime(duration)}</time></div>
  <div className="ph-controls">
  <button aria-pressed={p.repeat!=='off'} aria-label="Повтор" onClick={p.cycleRepeat}><RepeatIcon/>{p.repeat==='one'&&'1'}</button>
  <button aria-label="Назад" onClick={()=>void p.previous()}><PrevIcon/></button>{play}
  <button aria-label="Далее" onClick={()=>void p.next()}><NextIcon/></button>
- <button aria-label="Перемешать" aria-pressed={p.shuffle} onClick={p.toggleShuffle}><ShuffleIcon/></button></div></footer>
+ <button aria-label="Перемешать" aria-pressed={p.shuffle} onClick={p.toggleShuffle}><ShuffleIcon/></button></div><label className="mobile-volume">−<input aria-label="Громкость" type="range" min="0" max="1" step=".01" value={p.muted?0:p.volume} onChange={e=>p.setVolume(+e.target.value)} style={{backgroundSize:(p.muted?0:p.volume*100)+'% 100%'}}/>+</label></footer>
  </section>}
  {menu&&<div className="ph-shade" onClick={()=>show(false)}><div className="ph-sheet" role="dialog"><div>
  <button className="ph-item" onClick={()=>set('lyrics')}>Текст песни</button>

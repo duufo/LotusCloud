@@ -1,4 +1,4 @@
-package com.lotuscloud.mobile;
+package com.lotuscloud.app;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
