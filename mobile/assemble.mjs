@@ -32,7 +32,7 @@ if(!win)fs.chmodSync('android/gradlew',0o755);
 const strings=main+'res/values/strings.xml';
 fs.writeFileSync(strings,fs.readFileSync(strings,'utf8').replaceAll('LotusCloud','Lotus').replaceAll('com.lotuscloud.mobile','com.lotuscloud.app'));
 const gradle='android/app/build.gradle';
-let config=fs.readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/,'versionCode 20003').replace(/versionName\s+"[^"]+"/,'versionName "2.0.0"');
+let config=fs.readFileSync(gradle,'utf8').replace(/versionCode\s+\d+/,'versionCode 20004').replace(/versionName\s+"[^"]+"/,'versionName "2.0.0"');
 if(!config.includes('androidx.media3:media3-exoplayer:'))config+=`
 dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
@@ -41,6 +41,9 @@ dependencies {
 `;
 if(!config.includes('androidx.media3:media3-datasource-okhttp:'))config+="\ndependencies { implementation 'androidx.media3:media3-datasource-okhttp:1.5.1' }\n";
 if(!config.includes('com.squareup.okhttp3:okhttp:'))config+="\ndependencies { implementation 'com.squareup.okhttp3:okhttp:4.12.0' }\n";
+if(!config.includes('info.guardianproject:tor-android:'))config+="\ndependencies { implementation 'info.guardianproject:tor-android:0.4.9.18.1' }\n";
+const variables='android/variables.gradle';
+fs.writeFileSync(variables,fs.readFileSync(variables,'utf8').replace(/minSdkVersion\s*=\s*(\d+)/,(_,v)=>'minSdkVersion = '+Math.max(24,Number(v))));
 fs.writeFileSync(gradle,config.replaceAll("com.lotuscloud.mobile","com.lotuscloud.app"));
 if(process.argv.includes('--prepare-only'))process.exit(0);
 cap('sync','android');

@@ -19,7 +19,7 @@ export type CoverSize = 'compact' | 'standard' | 'large';
 export type ParticleEffect = 'off' | 'snow' | 'dust' | 'petals';
 export type EqPreset = 'flat' | 'bass' | 'vocal' | 'night' | 'custom';
 
-export type MusicRoute={mode:'system'|'direct'|'http'|'socks5';host:string;port:number};
+export type MusicRoute={embedded?:boolean;mode:'system'|'direct'|'http'|'socks5';host:string;port:number};
 export interface Settings {
   karaokeDeck?: 'inherit'|'normal'|'record'|'big';
   karaokeProgress?: ProgressStyle;
@@ -271,6 +271,7 @@ export interface SimilarArtists {
 
 export interface VibeApi {
   zapret?:(start:boolean)=>Promise<string>;
+  proxyStatus?:()=>Promise<{state:string}>;
   applyRoute?:(route:MusicRoute)=>Promise<void>;
   testRoute?:(route:MusicRoute)=>Promise<{host:string;ms:number;status:number}[]>;
   importAudio?(file:File):Promise<Track>;

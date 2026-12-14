@@ -6,8 +6,8 @@ import {findLyrics} from './generated/lyrics';
 import {similarForArtists} from './generated/similar';
 import {freshReleases} from './generated/releases';
 import {fetchJson} from './generated/utils';
-import {applyRoute,testRoute} from './http';
-import {resetNetwork,search,resolve,importLink,configureCatalog,sameRecording} from './catalog';
+import {applyRoute,testRoute,proxyStatus,cacheAudio} from './http';
+import {resetNetwork,search,resolve,importLink,configureCatalog} from './catalog';
 
 let database:Promise<IDBDatabase>|undefined;
 function openLibrary(){
@@ -44,7 +44,8 @@ function configure(data:AppData){
 async function getData(){
  const data=await readData();
  configure(data);
- if(data.settings.proxy)await applyRoute(data.settings.proxy);
+ const route=data.settings.proxy??{mode:'system' as const,host:'',port:8080};
+ await applyRoute({...route,embedded:route.embedded??data.settings.phoneAutoRoute!==false});
  return data;
 }
 async function readData(){
@@ -89,7 +90,7 @@ async function download(track:Track){
  const {url}=await resolve(track,'high',true);
  const tmp={...dest,path:dest.path+'.part'};
  try{
-  await files.downloadFile({...tmp,url,recursive:true});
+  await cacheAudio(url,tmp.path.slice('songs/'.length));
   if(!(await files.stat(tmp)).size)throw Error('Пустой файл');
   await files.rename({directory:dest.directory,from:tmp.path,to:dest.path});
   return true;
@@ -128,7 +129,7 @@ export const platformBridge:VibeApi={
   const [first,...rest]=input.name.replace(/\.[^.]+$/,'').split(' - ');
   return {id,title:rest.length?rest.join(' - '):first,artist:rest.length?first:'На устройстве',source:'local',duration:0,artwork:'',addedAt:Date.now()};
  },
- applyRoute,async testRoute(route){resetNetwork();return testRoute(route)},getData,setData,saveOnExit:data=>{void setData(data);return true},
+ proxyStatus,applyRoute,async testRoute(route){resetNetwork();return testRoute(route)},getData,setData,saveOnExit:data=>{void setData(data);return true},
  async search(q,source){
   const local=source==='all'?offline.filter(t=>t.source==='local'&&(t.artist+' '+t.title).toLowerCase().includes(q.trim().toLowerCase())):[];
   const response=await search(q,source);
@@ -140,11 +141,6 @@ export const platformBridge:VibeApi={
   const local=await files.stat(saved).catch(()=>files.stat(file(t.id)).catch(()=>null));
   if(!retry&&local?.size)return {url:local.uri,via:'Кэш',cached:true,alternates:[]};
   if(t.source==='local')throw Error('Локальный файл недоступен');
-  if(!retry)for(const copy of offline){
-   if(copy.id===t.id||!sameRecording(t,copy))continue;
-   const stored=await files.stat({directory:Directory.Data,path:'LotusCloud/'+encodeURIComponent(copy.id)+'.audio'}).catch(()=>null);
-   if(stored?.size)return {url:stored.uri,via:'На устройстве',cached:true,alternates:[]};
-  }
   return resolve(t,quality,false,priority,retry);
  },
  getCacheInfo:info,cacheTrack:cache,

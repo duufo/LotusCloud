@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import {GlobeIcon,CheckIcon} from './icons';
 import type {MusicRoute} from '../types';
 
@@ -18,6 +18,17 @@ export function ProxyPanel({route,onApply}:{route?:MusicRoute;onApply:(value:Mus
   }catch{setService('Не удалось проверить службу')}
   finally{wait(false)}
  }
+ const phone=typeof window!=='undefined'&&!!window.lotusNative;
+ const embedded=phone&&draft.mode==='system'&&draft.embedded!==false;
+ const [state,status]=useState('idle');
+ useEffect(()=>{
+   if(!embedded||!window.api?.proxyStatus)return;
+   let live=true;
+   const refresh=()=>void window.api.proxyStatus?.().then(r=>{if(live)status(r.state)}).catch(()=>{});
+   refresh();
+   const timer=setInterval(refresh,2500);
+   return ()=>{live=false;clearInterval(timer)};
+ },[embedded]);
  const manual=draft.mode==='http'||draft.mode==='socks5';
  const change=(patch:Partial<MusicRoute>)=>{set({...draft,...patch});show([]);report('')};
  async function run(test:boolean){
@@ -32,9 +43,16 @@ export function ProxyPanel({route,onApply}:{route?:MusicRoute;onApply:(value:Mus
   finally{wait(false)}
  }
  return <fieldset disabled={busy} className="route-panel">
-  <p>Подключение для поиска и музыки</p>
+  {phone&&<><button type="button" className="ph-item" role="switch" aria-checked={embedded} onClick={async()=>{
+    const next:MusicRoute={...draft,mode:'system',embedded:!embedded};
+    wait(true);
+    try{await window.api.applyRoute?.(next);change(next);onApply(next)}
+    catch{report('Не удалось изменить маршрут')}finally{wait(false)}
+  }}><span>Встроенный прокси Tor<small>{embedded?({ready:'Соединение установлено',connecting:'Подключение…',failed:'Нет соединения с Tor',idle:'Запустится при первом запросе'} as Record<string,string>)[state]:'Выключен'}</small></span><i/></button>
+  <p>Поиск, импорт и аудио через Tor. Первый запуск может занять до 35 секунд. Настройки телефона не меняются.</p></>}
+  <p>{phone?'Другой маршрут · выберите и нажмите «Применить»':'Подключение для поиска и музыки'}</p>
   {([['system','Как в системе','Использовать системные настройки'],['direct','Без прокси','Прямое соединение'],['http','HTTP','Прокси с поддержкой HTTPS CONNECT'],['socks5','SOCKS5','Сервер без авторизации']] as const).map(([mode,name,hint])=>
-   <button type="button" key={mode} onClick={()=>change({mode})} aria-pressed={draft.mode===mode}><GlobeIcon size={20}/><span>{name}<small>{hint}</small></span>{draft.mode===mode&&<CheckIcon size={18}/>}</button>)}
+   <button type="button" key={mode} onClick={()=>change({mode,embedded:false})} aria-pressed={!embedded&&draft.mode===mode}><GlobeIcon size={20}/><span>{name}<small>{hint}</small></span>{!embedded&&draft.mode===mode&&<CheckIcon size={18}/>}</button>)}
   {typeof window!=="undefined"&&window.api?.zapret&&<section className="my-4 rounded-2xl bg-white/5 p-4 text-xs">
     <strong>Zapret · Windows</strong>
     <p className="my-2 text-dim">Использует установленную службу Flowseal. Запуск влияет на всю систему. Доступ к Spotify зависит от настроенного списка доменов и сети.</p>

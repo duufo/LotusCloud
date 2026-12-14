@@ -255,7 +255,7 @@ export async function externalPool(data: AppData, tags: WaveTags, exclude: Set<s
     if (collected.length<12 && similar.artists?.length) {
       const rotated = shuffle(similar.artists, seed).slice(0, 5);
       const queries = rotated.map((name) => `${name} ${suffix}`.trim());
-      const responses = await Promise.allSettled(queries.map((query) => window.api.search(query, 'all')));
+      const responses = await Promise.allSettled(queries.map((query) => window.api.search(query, globalThis.window?.lotusNative?'soundcloud':'all')));
       for (const response of responses) {
         if (response.status === 'fulfilled') collected.push(...response.value.results);
       }
@@ -269,7 +269,7 @@ export async function externalPool(data: AppData, tags: WaveTags, exclude: Set<s
       ...names.slice(0, 3).map((name) => `radio ${name} ${suffix}`.trim()),
       ...profile.tags.slice(0, 2).map((tag) => `${tag.name} mix ${suffix}`.trim()),
     ];
-    const responses = await Promise.allSettled(queries.map((query) => window.api.search(query, 'all')));
+    const responses = await Promise.allSettled(queries.map((query) => window.api.search(query, globalThis.window?.lotusNative?'soundcloud':'all')));
     for (const response of responses) {
       if (response.status === 'fulfilled') collected.push(...response.value.results);
     }
@@ -387,7 +387,8 @@ export function rankWave(data:AppData,tags:WaveTags,excludeIds:string[],boosts:R
   const hidden=data.settings?.hiddenWave??{};
   const banned=new Set(Object.entries(boosts).filter(([,v])=>v<=-8).map(([a])=>artistKey(a)));
   const target=['drive','energy'].includes(tags.vibe)?2:['night','relax','melancholy'].includes(tags.vibe)?0:1;
-  const pool=dedupeTracks([...data.tracks,...external]).flatMap(track=>{
+  const playable=[...data.tracks,...external].filter(t=>!globalThis.window?.lotusNative||t.source==='soundcloud'||t.source==='local'||data.downloadedIds?.includes(t.id));
+  const pool=dedupeTracks(playable).flatMap(track=>{
     const key=songKey(track),artist=artistKey(track.artist),shade=classify(track);
     const level=levels[shade]??1;
     if(!level||hidden[key]||ids.has(track.id)||seen.has(key)||banned.has(artist)||!matchesLanguage(track,tags.language)

@@ -5,27 +5,26 @@ import {fetchText,fetchJson} from './generated/utils';
 
 const enc=encodeURIComponent;
 let spotifyCooldown=0;
-let automatic=true,networkKey='';
+let networkKey='';
 const failures=new Map<string,number>();
-const lastProvider=new Map<string,string>();
+
 function available(key:string){return (failures.get(key)??0)<=Date.now()}
 function cool(key:string,error:unknown){
  if(/HTTP (429|451|5\d\d)|timeout|network|соединени|fetch failed|время ожидания/i.test(String(error)))
    failures.set(key,Date.now()+45000);
 }
-export function resetNetwork(){failures.clear();lastProvider.clear();streams.clear();spotifyCooldown=0}
+export function resetNetwork(){failures.clear();streams.clear();spotifyCooldown=0}
 
 const scRoot='https://api-v2.soundcloud.com/';
-let client='',pipedBase='',preview=false;
+let client='',preview=false;
 const streams=new Map<string,{until:number,result:Promise<StreamResponse>}>();
 export function configureCatalog(s:Settings){
- const routeKey=JSON.stringify([s.proxy,s.phoneAutoRoute,s.phonePiped]);
+ const routeKey=JSON.stringify([s.proxy,s.phoneAutoRoute]);
  if(routeKey!==networkKey){networkKey=routeKey;resetNetwork()}
- automatic=s.phoneAutoRoute!==false;
+
  const next=s.phoneClient?.trim()||import.meta.env.VITE_SOUNDCLOUD_CLIENT_ID||'';
- const root=s.phonePiped?.trim()||import.meta.env.VITE_PIPED_API||'';
- if(next!==client||root!==pipedBase||preview!==!!s.phonePreview)streams.clear();
- client=next;pipedBase=root;preview=!!s.phonePreview;
+ if(next!==client||preview!==!!s.phonePreview)streams.clear();
+ client=next;preview=!!s.phonePreview;
 }
 let publicId='',expires=0,loading:Promise<string>|undefined;
 async function discoverClient(){
@@ -89,7 +88,7 @@ export function parseSpotify(html:string):ImportResponse{
 async function spotify(path:string):Promise<ImportResponse>{
  try{return parseSpotify(await fetchText('https://open.spotify.com/embed/'+path,7500))}
  catch(error){
-  if(!automatic||path.startsWith('track/'))throw error;
+  if(path.startsWith('track/'))throw error;
   const html=await fetchText('https://open.spotify.com/'+path,7500);
   const links=Array.from(html.matchAll(/<meta[^>]+(?:music:song|music:album:track)[^>]+content=["']https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{22})["']/gi),m=>m[1]);
   if(!links.length)throw error;
@@ -117,29 +116,22 @@ async function spotifySearch(q:string){
 }
 const searchers={itunes:searchItunes,soundcloud:scSearch,spotify:spotifySearch,yandex:yandex.search};
 export async function search(q:string,source:SourceFilter):Promise<SearchResponse>{
- const preferred:(keyof typeof searchers)[]=['yandex','itunes','soundcloud','spotify'];
- const keys:(keyof typeof searchers)[]=source==='all'?(automatic&&preferred.some(available)?preferred.filter(available):preferred):[source];
+ const preferred:(keyof typeof searchers)[]=['soundcloud','yandex','itunes','spotify'];
+ const keys:(keyof typeof searchers)[]=source==='all'?(preferred.some(available)?preferred.filter(available):preferred):[source];
  const errors:SearchResponse['errors']={};
  async function lookup(id:keyof typeof searchers):Promise<Track[]>{
   let timer:ReturnType<typeof setTimeout>|undefined;
   try{
    const list=await Promise.race([searchers[id](q),new Promise<never>((_,reject)=>{
-    timer=setTimeout(()=>reject(Error('Истекло время ожидания')),automatic?6500:18000);
+    timer=setTimeout(()=>reject(Error('Истекло время ожидания')),65000);
    })]);
    failures.delete(id);
    return list;
-  }catch(e){cool(id,e);errors[id]='Нет ответа от площадки';return []}
+  }catch(e){cool(id,e);errors[id]=String(e).includes('Tor')?'Нет соединения с Tor':'Нет ответа от площадки';return []}
   finally{clearTimeout(timer)}
  }
- const lists=await Promise.all(keys.map(id=>automatic&&source!=='all'&&!available(id)?[]:lookup(id)));
+ const lists=await Promise.all(keys.map(lookup));
  let results=lists.flatMap((list,i)=>list.map((track,n)=>({track,rank:n*keys.length+i}))).sort((a,b)=>a.rank-b.rank).map(r=>r.track);
- if(automatic&&source!=='all'&&!results.length){
-   for(const id of preferred){
-    if(id===source||!available(id))continue;
-    results=await lookup(id);
-    if(results.length){errors[source]='Показаны совпадения с другой площадки';break}
-   }
- }
  const seen=new Set<string>();
  return {results:results.filter(t=>{if(seen.has(t.id))return false;seen.add(t.id);return true}),errors};
 }
@@ -153,7 +145,7 @@ export async function importLink(raw:string,progress:(done:number,total:number)=
  }
  if(/^(?:www\.|m\.)?soundcloud\.com$/.test(url.hostname)){
   const item=await sc('resolve?url='+enc(url.href)).catch(async error=>{
-   if(!automatic)throw error;
+
    const page=await fetchText(url.href,7500);
    const payload=page.match(/window\.__sc_hydration\s*=\s*(\[[\s\S]*?\])\s*;/)?.[1];
    const row=payload&&JSON.parse(payload).find((row:any)=>['playlist','sound'].includes(row.hydratable))?.data;
@@ -176,15 +168,8 @@ export async function importLink(raw:string,progress:(done:number,total:number)=
  }
  throw Error('Ссылка не поддерживается');
 }
-export function sameRecording(a:Track,b:Track){
- const norm=(s:string)=>s.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
- return !!norm(a.artist)&&!!norm(a.title)&&(!a.duration||!b.duration||Math.abs(a.duration-b.duration)<9)&&
- ((norm(a.artist)===norm(b.artist)&&norm(a.title)===norm(b.title))||norm(a.artist+' '+a.title)===norm(b.title));
-}
 async function soundStream(track:Track,quality:AudioQuality='high',download=false,retry=false):Promise<StreamResponse>{
- const match=track.id.startsWith('sc:')?track:(await scSearch(track.artist+' - '+track.title)).find(t=>sameRecording(track,t));
- if(!match)throw Error('Точное совпадение в SoundCloud не найдено');
- const item=await sc('tracks/'+enc(match.id.slice(3)));
+ const item=await sc('tracks/'+enc(track.id.slice(3)));
  const choices=(item.media?.transcodings??[]).filter((x:any)=>!x.snipped&&['progressive','hls'].includes(x.format?.protocol)&&(!download||x.format.protocol==='progressive'));
  const score=(x:any)=>(x.quality==='hq'?(quality==='high'?4:-4):0)+(x.format.protocol==='progressive'?2:0);
  choices.sort((a:any,b:any)=>score(b)-score(a));
@@ -197,64 +182,22 @@ async function soundStream(track:Track,quality:AudioQuality='high',download=fals
  }
  throw Error(download?'Нет прямого файла для кэша':'Нет доступного потока');
 }
-async function piped(track:Track,root:string,quality:AudioQuality):Promise<StreamResponse>{
- const base=new URL(root);
- if(base.protocol!=='https:')throw Error('Для Piped требуется HTTPS');
- const result=await fetchJson(base.origin+'/search?filter=music_songs&q='+enc(track.artist+' - '+track.title));
- const item=result.items?.find((x:any)=>sameRecording(track,{...track,title:x.title,artist:String(x.uploaderName||'').replace(/ - Topic$/,''),duration:x.duration}));
- if(!item)throw Error('Точная запись не найдена');
- const video=new URL(item.url,base).searchParams.get('v');
- if(!video)throw Error('Нет идентификатора записи');
- const info=await fetchJson(base.origin+'/streams/'+enc(video));
- const urls=info.audioStreams.filter((x:any)=>x.url?.startsWith('https://')&&!x.videoOnly)
- .sort((a:any,b:any)=>quality==='low'?a.bitrate-b.bitrate:b.bitrate-a.bitrate).map((x:any)=>x.url);
- if(!urls.length)throw Error('Нет доступного аудиопотока');
- return {url:urls[0],alternates:urls.slice(1),via:'Piped',cached:false};
-}
-async function audius(track:Track):Promise<StreamResponse>{
- const base='https://api.audius.co/v1/tracks/';
- const rows=await fetchJson(base+'search?app_name=Lotus&limit=12&query='+enc(track.artist+' '+track.title),5500);
- const hit=rows.data?.find((row:any)=>row.id&&!row.is_stream_gated&&row.is_streamable!==false&&
-  sameRecording(track,{...track,title:row.title||'',artist:row.user?.name||'',duration:Number(row.duration)||0}));
- if(!hit)throw Error('Нет совпадения в Audius');
- return {url:base+enc(hit.id)+'/stream?app_name=Lotus',via:'Audius',cached:false,alternates:[]};
-}
-async function resolveOnline(track:Track,quality:AudioQuality,download:boolean,priority:string,retry:boolean):Promise<StreamResponse>{
- const sound={key:'soundcloud',run:()=>soundStream(track,quality,download,retry)};
- const mirrors=pipedBase.split(/\s+/).filter(Boolean).slice(0,automatic?3:1)
-  .map(root=>({key:root,run:()=>piped(track,root,quality)}));
- const backup=automatic?[...mirrors,{key:'audius',run:()=>audius(track)}]:mirrors;
- const failed=retry?lastProvider.get(track.id):undefined;
- const routes=download?[sound]:priority==='youtube'?[...backup,sound]:[sound,...backup];
- const rank=(key:string)=>key===failed?2:available(key)?0:1;
- if(automatic)routes.sort((a,b)=>rank(a.key)-rank(b.key));
- let failure;
- for(const route of routes){
-   if(automatic&&!retry&&!available(route.key)&&routes.some(x=>available(x.key)))continue;
-   try{
-    const stream=await route.run();
-    failures.delete(route.key);
-    if(!download){
-     if(lastProvider.size>=24)lastProvider.delete(lastProvider.keys().next().value!);
-     lastProvider.set(track.id,route.key);
-    }
-    return stream;
-   }
-   catch(error){failure=error;cool(route.key,error)}
- }
- if(preview&&!download){
-   const data=await fetchJson('https://itunes.apple.com/search?entity=song&limit=10&term='+enc(track.artist+' '+track.title));
-   const row=data.results?.find((x:any)=>x.previewUrl?.startsWith('https://')&&sameRecording(track,{...track,artist:x.artistName,title:x.trackName,duration:(x.trackTimeMillis||0)/1000}));
+async function resolveOnline(track:Track,quality:AudioQuality,download:boolean,retry:boolean):Promise<StreamResponse>{
+ if(track.source==='soundcloud'&&/^sc:\d+$/.test(track.id))return soundStream(track,quality,download,retry);
+ if(track.source==='itunes'&&preview&&!download&&/^it:\d+$/.test(track.id)){
+   const id=track.id.slice(3);
+   const data=await fetchJson('https://itunes.apple.com/lookup?id='+id);
+   const row=data.results?.find((x:any)=>String(x.trackId)===id&&x.previewUrl?.startsWith('https://'));
    if(row)return {url:row.previewUrl,via:'Фрагмент Apple Music',cached:false,alternates:[]};
  }
- throw Error(failure?'Доступная полная запись не найдена. Проверьте раздел «Сеть / Обход».':'Нет доступных источников');
+ throw Error('У этой площадки доступен только каталог. Для прослушивания нужен её авторизованный плеер.');
 }
 export function resolve(track:Track,quality:AudioQuality='high',download=false,priority='soundcloud',retry=false){
  const key=JSON.stringify([track.id,quality,download,priority]);
  const old=streams.get(key);
  if(!retry&&old&&old.until>Date.now())return old.result;
  if(retry)for(const k of streams.keys())if(JSON.parse(k)[0]===track.id)streams.delete(k);
- const result=resolveOnline(track,quality,download,priority,retry);
+ const result=resolveOnline(track,quality,download,retry);
  if(streams.size>=12)streams.delete(streams.keys().next().value!);
  streams.set(key,{result,until:Date.now()+90000});
  void result.catch(()=>{if(streams.get(key)?.result===result)streams.delete(key)});

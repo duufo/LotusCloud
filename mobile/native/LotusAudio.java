@@ -8,7 +8,7 @@ import java.lang.ref.WeakReference;
 @CapacitorPlugin(name="LotusAudio")
 public class LotusAudio extends Plugin {
     static WeakReference<LotusAudio> current = new WeakReference<>(null);
-    @Override public void load() { current = new WeakReference<>(this); }
+    @Override public void load() { current = new WeakReference<>(this); LotusProxy.INSTANCE.init(getContext()); }
     static void send(String id, String event, long position, long duration) {
         LotusAudio target=current.get();
         if(target==null)return;
@@ -17,10 +17,16 @@ public class LotusAudio extends Plugin {
         data.put("position",position);data.put("duration",duration);
         target.notifyListeners("state",data);
     }
+    @PluginMethod public void proxyStatus(PluginCall call){
+        JSObject status=new JSObject();
+        status.put("state",LotusProxy.INSTANCE.status());
+        call.resolve(status);
+    }
+    @PluginMethod public void cacheAudio(PluginCall call){ MusicNetwork.cacheAudio(call,getContext()); }
     @PluginMethod public void route(PluginCall call){
         try {
             okhttp3.OkHttpClient client=MusicNetwork.client(call);
-            if(!call.getBoolean("test",false)) MusicNetwork.active=client;
+            if(!call.getBoolean("test",false)) MusicNetwork.activate(client);
             call.resolve();
         }catch(Exception e){ call.reject("Некорректный адрес прокси",e); }
     }

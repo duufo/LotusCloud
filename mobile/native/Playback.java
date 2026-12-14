@@ -130,6 +130,7 @@ public final class Playback extends Service {
             @Override public void onAudioSessionIdChanged(int sessionId){attachEffect(sessionId);}
             @Override public void onPlayWhenReadyChanged(boolean ready,int reason){publish();}
             @Override public void onIsPlayingChanged(boolean playing){
+                LotusProxy.INSTANCE.playing(playing);
                 handler.removeCallbacks(tick);
                 emit(playing?"playing":"pause");
                 if(playing)handler.post(tick);
@@ -169,7 +170,7 @@ public final class Playback extends Service {
         return START_NOT_STICKY;
     }
     @Override public void onDestroy(){
-        handler.removeCallbacksAndMessages(null);releaseEffect();id="";player.clearMediaItems();player.release();session.release();stopForeground(true);getSystemService(NotificationManager.class).cancel(71);super.onDestroy();
+        LotusProxy.INSTANCE.playing(false);handler.removeCallbacksAndMessages(null);releaseEffect();id="";player.clearMediaItems();player.release();session.release();stopForeground(true);getSystemService(NotificationManager.class).cancel(71);super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent){return null;}
 }

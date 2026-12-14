@@ -79,10 +79,7 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
   page==='gestures'?<><div className="ph-group">{toggle('phoneSwipe','Жесты плеера')}</div><h3>Смахните влево или вправо, чтобы сменить трек. Потяните мини-плеер вверх, чтобы развернуть. Смахните обложку вниз, чтобы свернуть.</h3></>:
 
   page==='proxy'?<>
-   <div className="ph-group"><button className="ph-item" role="switch" aria-checked={s.phoneAutoRoute!==false} onClick={()=>update({phoneAutoRoute:s.phoneAutoRoute===false})}>
-    <span>Автообход ограничений<small className="block">Искать совпадения на доступных площадках</small></span><i/></button></div>
-   <SettingsView {...props} initialCategory="proxy" onClose={()=>go('')}/>
-   <NetworkMirrors key={s.phonePiped} value={s.phonePiped||''} save={phonePiped=>update({phonePiped})}/>
+   <SettingsView {...props} settings={{...s,proxy:{mode:'system',host:'',port:8080,...s.proxy,embedded:s.proxy?.embedded??s.phoneAutoRoute!==false}}} initialCategory="proxy" onClose={()=>go('')}/>
   </>:page==='audio'?<>
   <h3>Качество звука</h3><div className="ph-quality">{(['low','medium','high'] as const).map((quality,i)=>
     <button className="ph-item" key={quality} aria-pressed={s.audioQuality===quality} onClick={()=>update({audioQuality:quality})}>
@@ -96,21 +93,3 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
  </section>
 }
 
-function NetworkMirrors({value,save}:{value:string;save:(v:string)=>void}){
- const [draft,set]=useState(value),[notice,report]=useState('');
- function apply(){
-  try{
-   const urls=draft.split(/\s+/).filter(Boolean).map(v=>{
-    const u=new URL(v);
-    if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error();
-    return u.origin;
-   });
-   if(urls.length>3)throw Error();
-   save([...new Set(urls)].join('\n'));report('Сохранено');
-  }catch{report('Проверьте адреса HTTPS, максимум три сервера')}
- }
- return <details className="phone-mirrors"><summary>Резервные серверы Piped</summary>
- <p>Необязательно. До трёх доверенных HTTPS-адресов, по одному в строке. Сервер увидит запрос и ваш IP.</p>
- <textarea rows={3} aria-label="Адреса Piped" value={draft} onChange={e=>{set(e.target.value);report('')}}/>
- <button className="ph-primary" onClick={apply}>Сохранить</button><small role="status">{notice}</small></details>
-}
