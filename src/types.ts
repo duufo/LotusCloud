@@ -42,6 +42,7 @@ export interface Settings {
   phoneSwipe?:boolean;
   phoneKeepPlaying?:boolean;
   phoneClient?:string;
+  phoneAutoRoute?:boolean;
   phonePiped?:string;
   phonePresets?:Record<string,Partial<Settings>>;
   phoneGallery?:string[];

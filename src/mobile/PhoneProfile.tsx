@@ -1,5 +1,5 @@
 import {PhoneGallery} from './PhoneExtras';
-import {useState,type ComponentProps} from 'react';
+import {useRef,useLayoutEffect,useState,type ComponentProps} from 'react';
 import {SettingsView} from '../views/SettingsView';
 import {Avatar,nicknameClass} from '../components/ProfileCard';
 
@@ -8,23 +8,33 @@ import type {Settings} from '../types';
 
 const sections=[
  ['Профиль',[['taste','Вкус',SparklesIcon],['stats','Статистика',ClockIcon]]],
- ['Приложение',[['general','Основные',SettingsIcon],['audio','Аудио',VolumeIcon],['tone','Эквалайзер и темп',SlidersIcon],['storage','Кэш',DownloadIcon],['proxy','Прокси',GlobeIcon]]],
+ ['Приложение',[['general','Основные',SettingsIcon],['audio','Аудио',VolumeIcon],['tone','Эквалайзер и темп',SlidersIcon],['storage','Кэш',DownloadIcon],['proxy','Сеть / Обход',GlobeIcon]]],
  ['Интерфейс',[['view','Вид',SlidersIcon],['player','Плеер',PlayIcon],['mini','Мини-плеер',DiscIcon],['gestures','Жесты',SlidersIcon],['custom','Кастомизация',ImageIcon]]],
  ['Прочее',[['about','О приложении',InfoIcon]]]
 ] as const;
 
 type Page=typeof sections[number][1][number][0]|'profile'|'';
+const offsets=new Map<Page,number>();
 export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()=>void}){
  const [page,go]=useState<Page>('');
  const [find,search]=useState('');
- const matches=(name:string)=>name.toLowerCase().includes(find.trim().toLowerCase());
+ const panel=useRef<HTMLElement|null>(null);
+ useLayoutEffect(()=>{
+   const el=panel.current;
+   if(!el)return;
+   el.scrollTop=offsets.get(page)??0;
+   const remember=()=>offsets.set(page,el.scrollTop);
+   el.addEventListener('scroll',remember);
+   return ()=>el.removeEventListener('scroll',remember);
+ },[page]);
+ const matches=(name:string)=>(name+(name==='Сеть / Обход'?' прокси socks5 http spotify soundcloud':'')).toLowerCase().includes(find.trim().toLowerCase());
  const {data:{profile:p},settings:s,onChange:update}=props;
  const toggle=(key:'miniRound'|'miniProgress'|'phoneSwipe'|'phoneKeepPlaying'|'showSmallCover'|'showPlatforms'|'autoplay'|'crossfade'|'gapless'|'normalizeVolume',label:string)=>
   <button className="ph-item" role="switch" aria-checked={s[key]??['phoneSwipe','phoneKeepPlaying','showSmallCover'].includes(key)} onClick={()=>update({[key]:!(s[key]??['phoneSwipe','phoneKeepPlaying','showSmallCover'].includes(key))})}>{label}<i/></button>;
  function choices<K extends keyof Settings>(key:K,title:string,values:readonly (readonly [Settings[K],string])[]){
    return <><h3>{title}</h3><div className="ph-group phone-options">{values.map(([value,name])=><button className="ph-item" key={name} aria-pressed={(s[key]??values[0][0])===value} onClick={()=>update({[key]:value})}>{name}</button>)}</div></>
  }
- if(!page)return <div className="ph-profile ph-scroll">
+ if(!page)return <div ref={el=>{panel.current=el}} className="ph-profile ph-scroll">
   <article style={p.banner?{backgroundImage:'linear-gradient(#0009,#000b),url("'+p.banner+'")',backgroundSize:'cover',color:'white'}:{}}>
    <div><Avatar profile={p} size={66}/><div className="min-w-0"><b className={nicknameClass(p)}>{p.nickname}</b> <p>@{p.username||p.nickname}</p><small>{new Date(p.createdAt).toLocaleDateString('ru-RU',{dateStyle:'long'})}</small></div></div>
    {p.status&&<p>{p.status}</p>}{p.bio&&<p>{p.bio}</p>}
@@ -35,7 +45,7 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
    <button className="ph-item" key={id} onClick={()=>id==='stats'?props.stats():go(id)}><Icon size={21}/>{name}<ChevronLeftIcon className="ml-auto rotate-180" size={18}/></button>)}</div></section>)}
  </div>;
  const heading=page==='profile'?'Профиль':sections.flatMap(([,items])=>[...items] as Array<readonly [string,string,unknown]>).find(([id])=>id===page)?.[1];
- return <section className="ph-profile ph-detail ph-scroll" key={page}>
+ return <section ref={panel} className="ph-profile ph-detail ph-scroll" key={page}>
   <header className="ph-line"><button className="ph-circle" aria-label="Назад" onClick={()=>go('')}><ChevronLeftIcon/></button><b>{heading}</b></header>
   {page==='view'?<>
   <SettingsView {...props} initialCategory="appearance" onClose={()=>go('')}/>
@@ -68,7 +78,12 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
 
   page==='gestures'?<><div className="ph-group">{toggle('phoneSwipe','Жесты плеера')}</div><h3>Смахните влево или вправо, чтобы сменить трек. Потяните мини-плеер вверх, чтобы развернуть. Смахните обложку вниз, чтобы свернуть.</h3></>:
 
-  page==='audio'?<>
+  page==='proxy'?<>
+   <div className="ph-group"><button className="ph-item" role="switch" aria-checked={s.phoneAutoRoute!==false} onClick={()=>update({phoneAutoRoute:s.phoneAutoRoute===false})}>
+    <span>Автообход ограничений<small className="block">Искать совпадения на доступных площадках</small></span><i/></button></div>
+   <SettingsView {...props} initialCategory="proxy" onClose={()=>go('')}/>
+   <NetworkMirrors key={s.phonePiped} value={s.phonePiped||''} save={phonePiped=>update({phonePiped})}/>
+  </>:page==='audio'?<>
   <h3>Качество звука</h3><div className="ph-quality">{(['low','medium','high'] as const).map((quality,i)=>
     <button className="ph-item" key={quality} aria-pressed={s.audioQuality===quality} onClick={()=>update({audioQuality:quality})}>
      <DiscIcon/><span>{['Низкое','Среднее','Высокое'][i]}<small className="block">{['Экономия трафика','Баланс','Лучшее доступное'][i]}</small></span>{s.audioQuality===quality&&<CheckIcon className="ml-auto"/>}
@@ -79,4 +94,23 @@ export function PhoneProfile(props:ComponentProps<typeof SettingsView>&{stats:()
   page==='storage'?<div className="ph-group"><button className="ph-item" onClick={props.onRefreshStorage}>Обновить<small>{(props.storageInfo.cache.bytes/1048576).toFixed(1)} МБ</small></button><button className="ph-item" onClick={props.onClearCache}>Очистить кэш</button></div>:
   <SettingsView {...props} initialCategory={page} onClose={()=>go('')}/>}
  </section>
+}
+
+function NetworkMirrors({value,save}:{value:string;save:(v:string)=>void}){
+ const [draft,set]=useState(value),[notice,report]=useState('');
+ function apply(){
+  try{
+   const urls=draft.split(/\s+/).filter(Boolean).map(v=>{
+    const u=new URL(v);
+    if(u.protocol!=='https:'||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw Error();
+    return u.origin;
+   });
+   if(urls.length>3)throw Error();
+   save([...new Set(urls)].join('\n'));report('Сохранено');
+  }catch{report('Проверьте адреса HTTPS, максимум три сервера')}
+ }
+ return <details className="phone-mirrors"><summary>Резервные серверы Piped</summary>
+ <p>Необязательно. До трёх доверенных HTTPS-адресов, по одному в строке. Сервер увидит запрос и ваш IP.</p>
+ <textarea rows={3} aria-label="Адреса Piped" value={draft} onChange={e=>{set(e.target.value);report('')}}/>
+ <button className="ph-primary" onClick={apply}>Сохранить</button><small role="status">{notice}</small></details>
 }

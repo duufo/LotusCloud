@@ -204,11 +204,12 @@ export function usePlayer(
       const alternatives = alternatesRef.current;
       if (fallbackRef.current < alternatives.length) {
         const nextUrl = alternatives[fallbackRef.current++]!;
-        const direct=nextUrl.startsWith('media://')?audio:directAudio.current();
+        const position=audio.currentTime;
+        const direct=window.lotusNative||nextUrl.startsWith('media://')?audio:directAudio.current();
         if(nextUrl.startsWith('media://'))direct.crossOrigin='anonymous';
         else direct.removeAttribute('crossorigin');
         direct.src=nextUrl;
-        void direct.play().catch(() => setIsPlaying(false));
+        void direct.play().then(()=>{if(window.lotusNative&&direct.src===nextUrl&&position>0)direct.currentTime=position}).catch(() => setIsPlaying(false));
         return;
       }
       const recover=retry.current;
@@ -461,6 +462,9 @@ export function usePlayer(
           const target=audioRef.current;
           if(!target||requestId!==requestRef.current)return;
           setVia(other.via);
+          alternatesRef.current=other.alternates;
+          fallbackRef.current=0;
+          setAlternates(other.alternates);
           window.lotusNative?.configure(track,!!other.hls,!!optionsRef.current.normalizeVolume);
           target.src=other.url;
           target.load();

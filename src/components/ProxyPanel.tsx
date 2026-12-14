@@ -50,6 +50,6 @@ export function ProxyPanel({route,onApply}:{route?:MusicRoute;onApply:(value:Mus
     <button className="rounded-full bg-lime px-5 py-3 text-xs font-bold text-ink" onClick={()=>void run(false)}>Применить</button>
   </div>
   <p role="status">{busy?'Подключение…':message}</p>
-  {tests.map(r=><div key={r.host} className="flex justify-between py-2 text-xs"><b>{r.host}</b><span>{r.status?'HTTP '+r.status+' · '+r.ms+' мс':'Нет ответа'}</span></div>)}
+  {tests.map(r=><div key={r.host} className="flex flex-wrap justify-between py-2 text-xs"><b><span style={{color:!r.status?'#f68a88':r.status<400?'#66dca4':'#eab66e'}}>● </span>{r.host}</b><span>{r.status?(r.status<400?'Доступен':r.status===403||r.status===451?'Ограничен':'Ответ')+' · HTTP '+r.status+' · '+r.ms+' мс':'Нет ответа'}</span></div>)}
  </fieldset>
 }

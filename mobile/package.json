@@ -15,7 +15,17 @@
     "@capacitor/filesystem": "^7.0.0",
     "@capacitor/app": "^7.0.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "@fontsource/caveat": "^5.0.0",
+    "@fontsource/permanent-marker": "^5.0.0",
+    "@fontsource/creepster": "^5.0.0",
+    "@fontsource/bungee": "^5.0.0",
+    "@fontsource/russo-one": "^5.0.0",
+    "@fontsource/monoton": "^5.0.0",
+    "@fontsource/pacifico": "^5.0.0",
+    "@fontsource/orbitron": "^5.0.0",
+    "@fontsource/amatic-sc": "^5.0.0",
+    "@fontsource/lobster": "^5.0.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",

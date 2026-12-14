@@ -21,7 +21,8 @@ globalThis.window={lotusNative:{}};
 const profile={data,settings:data.settings,storageInfo:{cache:{bytes:0}}};
 for(const [id,title] of [['','Изменить'],['view','Скругление углов'],['mini','Свечение'],['custom','Пресеты'],['audio','Громкость'],['player','Пластинка'],['proxy','SOCKS5'],['general','Медиатека'],['tone','Темп трека'],['taste','Оттенки вкуса'],['gestures','Жесты плеера']]){
  const html=page('PhoneProfile',profile,[id]);
- if(id==='general')assert(!html.includes('client_id'));
+ if(id==='general')assert(!/client_id|Горячие клавиши|Сбросить сочетания/.test(html));
+ if(id==='proxy')assert(html.includes('Автообход ограничений')&&html.includes('Проверить'));
  if(id==='view')assert(!html.includes('Дополнительные настройки'));
  assert(!html.includes('Разработчик'));assert(html.includes(title),id+' missing '+title);
 }
@@ -62,3 +63,38 @@ const list=await catalog.importLink('https://soundcloud.com/artist/sets/test',()
 assert.equal(list.tracks[0].id,'sc:7');
 await assert.rejects(catalog.importLink('https://example.org/bad',()=>{}));
 console.log('Catalog fixtures, exact matching, HLS, import and request coalescing OK');
+
+for(const avatarShape of ['circle','squircle']){
+ const html=page('PhoneProfile',{...profile,data:{...data,profile:{...data.profile,avatarShape}}});
+ assert(html.includes('data-shape="'+avatarShape+'"'));
+}
+const original=cap.CapacitorHttp.request;
+let bypassCalls=0;
+cap.CapacitorHttp.request=async opts=>{
+ const {url}=opts;
+ if(url.includes('open.spotify.com')||url.includes('api-v2.soundcloud.com'))throw Error('Network failed');
+ if(url.includes('api.audius.co')){
+  bypassCalls++;
+  return {status:200,data:{data:[{id:'audio1',user:{name:'Artist'},title:'Title',duration:120}]}};
+ }
+ return original(opts);
+};
+catalog.configureCatalog({phoneAutoRoute:true});
+const alternative=await catalog.search('Title','spotify');
+assert.equal(alternative.results[0].source,'itunes');
+assert.equal((await catalog.resolve(apple.results[0],'high',false,'soundcloud',true)).via,'Audius');
+catalog.configureCatalog({phoneAutoRoute:false});
+assert.equal((await catalog.search('Title','spotify')).results.length,0);
+await assert.rejects(catalog.resolve(apple.results[0]));
+assert.equal(bypassCalls,1);
+console.log('Avatar shapes, network fallback and opt-out OK');
+
+catalog.configureCatalog({phoneAutoRoute:true,phonePiped:'https://down.example.org\nhttps://up.example.org'});
+cap.CapacitorHttp.request=async opts=>{
+ if(opts.url.startsWith('https://down.example.org/'))throw Error('Network failed');
+ if(opts.url.startsWith('https://up.example.org/search'))return {status:200,data:{items:[{title:'Title',uploaderName:'Artist',duration:120,url:'/watch?v=test'}]}};
+ if(opts.url.startsWith('https://up.example.org/streams/'))return {status:200,data:{audioStreams:[{url:'https://up.example.org/song',bitrate:128}]}};
+ throw Error('Network failed');
+};
+assert.equal((await catalog.resolve(apple.results[0],'high',false,'youtube')).url,'https://up.example.org/song');
+console.log('Mirror failover OK');

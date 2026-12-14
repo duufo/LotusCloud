@@ -829,7 +829,7 @@ export function SettingsView({
             <Segmented<'circle'|'squircle'> value={profile.avatarShape??'circle'} onChange={avatarShape=>patchProfile({avatarShape})} options={[{key:'circle',label:'Круг'},{key:'squircle',label:'Скруглённый квадрат'}]}/>
             <div className="mt-5 border-t border-white/10 pt-4 pb-2"><Toggle checked={profile.avatarRing!==false} label="Акцентное кольцо" onChange={avatarRing=>patchProfile({avatarRing})}/></div>
             <SectionTitle>Картинки</SectionTitle>
-            <Hint>Загрузите с компьютера или вставьте ссылку на изображение.</Hint>
+            <Hint>Загрузите с устройства или вставьте ссылку на изображение.</Hint>
             <div className="space-y-2">
               {media.map((item) => (
                 <div key={item.key} className="flex items-center gap-2.5 rounded-2xl bg-white/[0.03] px-3 py-2">
@@ -938,7 +938,7 @@ export function SettingsView({
 
             <SectionTitle>Шрифт ника</SectionTitle>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {NICK_FONTS.map((font) => (
+              {NICK_FONTS.filter(font=>!window.lotusNative||!/[а-яё]/i.test(profile.nickname)||['default','caveat','pixel','russo','pacifico','amatic','lobster'].includes(font.key)).map((font) => (
                 <button
                   key={font.key}
                   onClick={() => patchProfile({ nicknameFont: font.key })}
@@ -1009,7 +1009,7 @@ export function SettingsView({
       case 'general':
         return (
           <>
-            <SectionTitle>Горячие клавиши</SectionTitle>
+            {!window.lotusNative&&<><SectionTitle>Горячие клавиши</SectionTitle>
             <Hint>Выберите действие и нажмите нужное сочетание.</Hint>
             {(['play','prev','next','search'] as const).map((action,i)=>{
               const keys={play:'Space',next:'ArrowRight',prev:'ArrowLeft',search:'Ctrl+KeyK',...settings.keys};
@@ -1023,7 +1023,7 @@ export function SettingsView({
                   onChange({keys:{...keys,[action]:code}});
                 }}>{keys[action].replace('Key','')}</button>
               </div>})}
-            <button className="text-xs text-accent" onClick={()=>onChange({keys:{}})}>Сбросить сочетания</button>
+            <button className="text-xs text-accent" onClick={()=>onChange({keys:{}})}>Сбросить сочетания</button></>}
             <SectionTitle>{t('settings.language')}</SectionTitle>
             <Segmented<import('../types').Language>
               value={settings.language}

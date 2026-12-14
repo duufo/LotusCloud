@@ -20,7 +20,7 @@ export function PhoneSearch({play,add,importUrl,query,setQuery,source,setSource}
    open('');set([]);fail('');loading(!!q&&!link);
    if(!q||link)return;
    const timer=setTimeout(()=>window.api.search(q,source).then(({results,errors})=>{
-    if(live){set(results);if(results.length&&source==='spotify'&&errors.spotify)fail(errors.spotify);else if(!results.length)fail(Object.values(errors).join(' · ')||'Ничего не найдено')}
+    if(live){set(results);if(results.length&&source!=='all'&&errors[source])fail(errors[source]!);else if(!results.length)fail(Object.values(errors).join(' · ')||'Ничего не найдено')}
    }).catch(()=>{if(live)fail('Не удалось выполнить поиск')}).finally(()=>{if(live)loading(false)}),400);
    return ()=>{live=false;clearTimeout(timer)};
  },[q,source]);

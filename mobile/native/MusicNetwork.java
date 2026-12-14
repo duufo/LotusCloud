@@ -30,7 +30,9 @@ final class MusicNetwork {
     static void request(PluginCall call){
         pool.execute(()->{
             try{
-                OkHttpClient route=call.getBoolean("test",false)?client(call):active;
+                boolean testing=call.getBoolean("test",false);
+                OkHttpClient route=(testing?client(call):active).newBuilder()
+                    .callTimeout(testing?5:12,TimeUnit.SECONDS).build();
                 String url=call.getString("url","");
                 if(!url.startsWith("https://"))throw new IllegalArgumentException();
                 Request.Builder builder=new Request.Builder().url(url);

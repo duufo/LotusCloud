@@ -7,7 +7,7 @@ import {similarForArtists} from './generated/similar';
 import {freshReleases} from './generated/releases';
 import {fetchJson} from './generated/utils';
 import {applyRoute,testRoute} from './http';
-import {search,resolve,importLink,configureCatalog,sameRecording} from './catalog';
+import {resetNetwork,search,resolve,importLink,configureCatalog,sameRecording} from './catalog';
 
 let database:Promise<IDBDatabase>|undefined;
 function openLibrary(){
@@ -128,7 +128,7 @@ export const platformBridge:VibeApi={
   const [first,...rest]=input.name.replace(/\.[^.]+$/,'').split(' - ');
   return {id,title:rest.length?rest.join(' - '):first,artist:rest.length?first:'На устройстве',source:'local',duration:0,artwork:'',addedAt:Date.now()};
  },
- applyRoute,testRoute,getData,setData,saveOnExit:data=>{void setData(data);return true},
+ applyRoute,async testRoute(route){resetNetwork();return testRoute(route)},getData,setData,saveOnExit:data=>{void setData(data);return true},
  async search(q,source){
   const local=source==='all'?offline.filter(t=>t.source==='local'&&(t.artist+' '+t.title).toLowerCase().includes(q.trim().toLowerCase())):[];
   const response=await search(q,source);
@@ -138,9 +138,9 @@ export const platformBridge:VibeApi={
  async resolveStream(t,priority,quality,retry){
   const saved={directory:Directory.Data,path:'LotusCloud/'+encodeURIComponent(t.id)+'.audio'};
   const local=await files.stat(saved).catch(()=>files.stat(file(t.id)).catch(()=>null));
-  if(local?.size)return {url:local.uri,via:'Кэш',cached:true,alternates:[]};
+  if(!retry&&local?.size)return {url:local.uri,via:'Кэш',cached:true,alternates:[]};
   if(t.source==='local')throw Error('Локальный файл недоступен');
-  for(const copy of offline){
+  if(!retry)for(const copy of offline){
    if(copy.id===t.id||!sameRecording(t,copy))continue;
    const stored=await files.stat({directory:Directory.Data,path:'LotusCloud/'+encodeURIComponent(copy.id)+'.audio'}).catch(()=>null);
    if(stored?.size)return {url:stored.uri,via:'На устройстве',cached:true,alternates:[]};
