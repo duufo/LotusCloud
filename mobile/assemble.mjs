@@ -42,20 +42,13 @@ dependencies {
 if(!config.includes('androidx.media3:media3-datasource-okhttp:'))config+="\ndependencies { implementation 'androidx.media3:media3-datasource-okhttp:1.5.1' }\n";
 if(!config.includes('com.squareup.okhttp3:okhttp:'))config+="\ndependencies { implementation 'com.squareup.okhttp3:okhttp:4.12.0' }\n";
 if(!config.includes('info.guardianproject:tor-android:'))config+="\ndependencies { implementation 'info.guardianproject:tor-android:0.4.9.18.1' }\n";
-if(!win && process.env.CI){
- const root=process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
- const base=path.join(root,'platforms');
- console.log('Installed SDKs',fs.readdirSync(base));
- if(!fs.existsSync(path.join(base,'android-37'))){
-  const version='android-37.0';
-  if(!fs.existsSync(path.join(base,version)))run(path.join(root,'cmdline-tools/latest/bin/sdkmanager'),['platforms;'+version]);
-  // Provide AGP 8's legacy platform layout using the same API 37.0 files.
-  const legacy=path.join(base,'android-37');
-  fs.cpSync(path.join(base,version),legacy,{recursive:true});
-  const metadata=path.join(legacy,'package.xml');
-  fs.writeFileSync(metadata,fs.readFileSync(path.join(base,'android-35','package.xml'),'utf8').replaceAll('platforms;android-35','platforms;android-37').replaceAll('>35<','>37<').replaceAll('Platform 35','Platform 37'));
- }
-}
+const rootGradle='android/build.gradle';
+const wrapper='android/gradle/wrapper/gradle-wrapper.properties';
+fs.writeFileSync(rootGradle,fs.readFileSync(rootGradle,'utf8').replace(/com.android.tools.build:gradle:[\d.]+/,'com.android.tools.build:gradle:9.2.1'));
+fs.writeFileSync(wrapper,fs.readFileSync(wrapper,'utf8').replace(/gradle-[\d.]+-(?:bin|all).zip/,'gradle-9.4.1-bin.zip'));
+fs.appendFileSync('android/gradle.properties','\nandroid.newDsl=false\nandroid.builtInKotlin=false\nandroid.defaults.buildfeatures.buildconfig=true\n');
+if(process.env.JAVA_HOME_25_X64)process.env.JAVA_HOME=process.env.JAVA_HOME_25_X64;
+run('java',['-version']);
 const variables='android/variables.gradle';
 fs.writeFileSync(variables,fs.readFileSync(variables,'utf8').replace(/compileSdkVersion\s*=\s*\d+/,'compileSdkVersion = 37').replace(/minSdkVersion\s*=\s*(\d+)/,(_,v)=>'minSdkVersion = '+Math.max(24,Number(v))));
 fs.writeFileSync(gradle,config.replaceAll("com.lotuscloud.mobile","com.lotuscloud.app"));
