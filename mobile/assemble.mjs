@@ -53,7 +53,7 @@ if(!win && process.env.CI){
   const legacy=path.join(base,'android-37');
   fs.cpSync(path.join(base,version),legacy,{recursive:true});
   const metadata=path.join(legacy,'package.xml');
-  fs.writeFileSync(metadata,fs.readFileSync(metadata,'utf8').replaceAll('platforms;android-37.0','platforms;android-37'));
+  fs.writeFileSync(metadata,fs.readFileSync(path.join(base,'android-35','package.xml'),'utf8').replaceAll('platforms;android-35','platforms;android-37').replaceAll('>35<','>37<').replaceAll('Platform 35','Platform 37'));
  }
 }
 const variables='android/variables.gradle';
