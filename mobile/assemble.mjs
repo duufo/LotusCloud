@@ -42,6 +42,11 @@ dependencies {
 if(!config.includes('androidx.media3:media3-datasource-okhttp:'))config+="\ndependencies { implementation 'androidx.media3:media3-datasource-okhttp:1.5.1' }\n";
 if(!config.includes('com.squareup.okhttp3:okhttp:'))config+="\ndependencies { implementation 'com.squareup.okhttp3:okhttp:4.12.0' }\n";
 if(!config.includes('info.guardianproject:tor-android:'))config+="\ndependencies { implementation 'info.guardianproject:tor-android:0.4.9.18.1' }\n";
+for(const dir of ['android/app','android/capacitor-cordova-android-plugins','node_modules/@capacitor/android/capacitor',...fs.readdirSync('node_modules/@capacitor').map(name=>'node_modules/@capacitor/'+name+'/android')]){
+ const file=dir+'/build.gradle';
+ if(fs.existsSync(file))fs.writeFileSync(file,fs.readFileSync(file,'utf8').replaceAll('proguard-android.txt','proguard-android-optimize.txt'));
+}
+config=config.replaceAll('proguard-android.txt','proguard-android-optimize.txt');
 const rootGradle='android/build.gradle';
 const wrapper='android/gradle/wrapper/gradle-wrapper.properties';
 fs.writeFileSync(rootGradle,fs.readFileSync(rootGradle,'utf8').replace(/com.android.tools.build:gradle:[\d.]+/,'com.android.tools.build:gradle:9.2.1'));
