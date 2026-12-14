@@ -52,7 +52,7 @@ const rootGradle='android/build.gradle';
 const wrapper='android/gradle/wrapper/gradle-wrapper.properties';
 fs.writeFileSync(rootGradle,fs.readFileSync(rootGradle,'utf8').replace(/com.android.tools.build:gradle:[\d.]+/,'com.android.tools.build:gradle:9.2.1'));
 fs.writeFileSync(wrapper,fs.readFileSync(wrapper,'utf8').replace(/gradle-[\d.]+-(?:bin|all).zip/,'gradle-9.4.1-bin.zip'));
-fs.appendFileSync('android/gradle.properties','\nandroid.builtInKotlin=false\n');
+fs.appendFileSync('android/gradle.properties','\nandroid.newDsl=false\nandroid.builtInKotlin=false\n');
 if(!win && process.env.CI){
  let jdk=process.env.JAVA_HOME_25_X64;
  if(!jdk){
