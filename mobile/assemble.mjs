@@ -43,12 +43,17 @@ if(!config.includes('androidx.media3:media3-datasource-okhttp:'))config+="\ndepe
 if(!config.includes('com.squareup.okhttp3:okhttp:'))config+="\ndependencies { implementation 'com.squareup.okhttp3:okhttp:4.12.0' }\n";
 if(!config.includes('info.guardianproject:tor-android:'))config+="\ndependencies { implementation 'info.guardianproject:tor-android:0.4.9.18.1' }\n";
 if(!win && process.env.CI){
- const manager=path.join(process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT,'cmdline-tools/latest/bin/sdkmanager');
- const list=spawnSync(manager,['--list','--channel=3'],{encoding:'utf8',maxBuffer:8000000}).stdout;
- const platforms=[...new Set(list.match(/platforms;android-\d+[\w.-]*/g))];
- console.log('SDK platforms',platforms.slice(-22));
- const platform=platforms.find(s=>/^platforms;android-37(?:\.0)?$/.test(s))||platforms.find(s=>s.startsWith('platforms;android-37'));
- if(platform)run(manager,[platform,'--channel=3']);
+ const root=process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+ const base=path.join(root,'platforms');
+ console.log('Installed SDKs',fs.readdirSync(base));
+ if(!fs.existsSync(path.join(base,'android-37'))){
+  const version='android-37.0';
+  if(!fs.existsSync(path.join(base,version)))run(path.join(root,'cmdline-tools/latest/bin/sdkmanager'),['platforms;'+version]);
+  // Provide AGP 8's legacy platform layout using the same API 37.0 files.
+  const legacy=path.join(base,'android-37');
+  fs.cpSync(path.join(base,version),legacy,{recursive:true,filter:f=>path.basename(f)!=='package.xml'});
+  console.log(fs.readFileSync(path.join(legacy,'source.properties'),'utf8'));
+ }
 }
 const variables='android/variables.gradle';
 fs.writeFileSync(variables,fs.readFileSync(variables,'utf8').replace(/compileSdkVersion\s*=\s*\d+/,'compileSdkVersion = 37').replace(/minSdkVersion\s*=\s*(\d+)/,(_,v)=>'minSdkVersion = '+Math.max(24,Number(v))));
