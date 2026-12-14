@@ -51,8 +51,9 @@ if(!win && process.env.CI){
   if(!fs.existsSync(path.join(base,version)))run(path.join(root,'cmdline-tools/latest/bin/sdkmanager'),['platforms;'+version]);
   // Provide AGP 8's legacy platform layout using the same API 37.0 files.
   const legacy=path.join(base,'android-37');
-  fs.cpSync(path.join(base,version),legacy,{recursive:true,filter:f=>path.basename(f)!=='package.xml'});
-  console.log(fs.readFileSync(path.join(legacy,'source.properties'),'utf8'));
+  fs.cpSync(path.join(base,version),legacy,{recursive:true});
+  const metadata=path.join(legacy,'package.xml');
+  fs.writeFileSync(metadata,fs.readFileSync(metadata,'utf8').replaceAll('platforms;android-37.0','platforms;android-37'));
  }
 }
 const variables='android/variables.gradle';
