@@ -52,8 +52,18 @@ const wrapper='android/gradle/wrapper/gradle-wrapper.properties';
 fs.writeFileSync(rootGradle,fs.readFileSync(rootGradle,'utf8').replace(/com.android.tools.build:gradle:[\d.]+/,'com.android.tools.build:gradle:9.2.1'));
 fs.writeFileSync(wrapper,fs.readFileSync(wrapper,'utf8').replace(/gradle-[\d.]+-(?:bin|all).zip/,'gradle-9.4.1-bin.zip'));
 fs.appendFileSync('android/gradle.properties','\nandroid.newDsl=false\nandroid.builtInKotlin=false\n');
-if(process.env.JAVA_HOME_25_X64)process.env.JAVA_HOME=process.env.JAVA_HOME_25_X64;
-run('java',['-version']);
+if(!win && process.env.CI){
+ let jdk=process.env.JAVA_HOME_25_X64;
+ if(!jdk){
+  jdk=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'lotus-jdk-'));
+  run('curl',['-fsSL','--retry','3','https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse','-o',jdk+'/jdk.tar.gz']);
+  run('tar',['-xzf',jdk+'/jdk.tar.gz','-C',jdk,'--strip-components=1']);
+ }
+ process.env.JAVA_HOME=jdk;
+ process.env.PATH=jdk+'/bin:'+process.env.PATH;
+ fs.appendFileSync('android/gradle.properties','\norg.gradle.java.home='+jdk+'\n');
+ run('javac',['-version']);
+}
 const variables='android/variables.gradle';
 fs.writeFileSync(variables,fs.readFileSync(variables,'utf8').replace(/compileSdkVersion\s*=\s*\d+/,'compileSdkVersion = 37').replace(/minSdkVersion\s*=\s*(\d+)/,(_,v)=>'minSdkVersion = '+Math.max(24,Number(v))));
 fs.writeFileSync(gradle,config.replaceAll("com.lotuscloud.mobile","com.lotuscloud.app"));
