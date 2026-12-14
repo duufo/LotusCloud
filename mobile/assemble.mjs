@@ -42,7 +42,14 @@ dependencies {
 if(!config.includes('androidx.media3:media3-datasource-okhttp:'))config+="\ndependencies { implementation 'androidx.media3:media3-datasource-okhttp:1.5.1' }\n";
 if(!config.includes('com.squareup.okhttp3:okhttp:'))config+="\ndependencies { implementation 'com.squareup.okhttp3:okhttp:4.12.0' }\n";
 if(!config.includes('info.guardianproject:tor-android:'))config+="\ndependencies { implementation 'info.guardianproject:tor-android:0.4.9.18.1' }\n";
-if(!win && process.env.CI)run(path.join(process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT,'cmdline-tools/latest/bin/sdkmanager'),['platforms;android-37']);
+if(!win && process.env.CI){
+ const manager=path.join(process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT,'cmdline-tools/latest/bin/sdkmanager');
+ const list=spawnSync(manager,['--list','--channel=3'],{encoding:'utf8',maxBuffer:8000000}).stdout;
+ const platforms=[...new Set(list.match(/platforms;android-\d+[\w.-]*/g))];
+ console.log('SDK platforms',platforms.slice(-22));
+ const platform=platforms.find(s=>/^platforms;android-37(?:\.0)?$/.test(s))||platforms.find(s=>s.startsWith('platforms;android-37'));
+ if(platform)run(manager,[platform,'--channel=3']);
+}
 const variables='android/variables.gradle';
 fs.writeFileSync(variables,fs.readFileSync(variables,'utf8').replace(/compileSdkVersion\s*=\s*\d+/,'compileSdkVersion = 37').replace(/minSdkVersion\s*=\s*(\d+)/,(_,v)=>'minSdkVersion = '+Math.max(24,Number(v))));
 fs.writeFileSync(gradle,config.replaceAll("com.lotuscloud.mobile","com.lotuscloud.app"));
